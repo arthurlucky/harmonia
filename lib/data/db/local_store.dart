@@ -36,10 +36,18 @@ class LocalStore {
     return LocalStore(db);
   }
 
+  static int _memoryInstances = 0;
+
   /// In-memory database, used by tests.
+  ///
+  /// Each call gets its own database name, because the in-memory factory
+  /// returns the same instance for the same name.
   static Future<LocalStore> memory() async {
+    _memoryInstances++;
     return LocalStore(
-      await databaseFactoryMemory.openDatabase('harmonia_test.db'),
+      await databaseFactoryMemory.openDatabase(
+        'harmonia_test_$_memoryInstances.db',
+      ),
     );
   }
 
