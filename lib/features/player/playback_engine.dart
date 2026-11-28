@@ -1,7 +1,7 @@
 import '../../data/models/song.dart';
 
 /// Playback order for the queue.
-enum RepeatMode { off, all, one }
+enum QueueRepeat { off, all, one }
 
 /// Coarse transport state, independent of the audio plugin.
 enum PlaybackPhase { idle, loading, buffering, ready, completed, error }
@@ -16,7 +16,7 @@ class PlaybackState {
     this.buffered = Duration.zero,
     this.duration = Duration.zero,
     this.phase = PlaybackPhase.idle,
-    this.repeat = RepeatMode.off,
+    this.repeat = QueueRepeat.off,
     this.shuffle = false,
     this.error,
   });
@@ -28,7 +28,7 @@ class PlaybackState {
   final Duration buffered;
   final Duration duration;
   final PlaybackPhase phase;
-  final RepeatMode repeat;
+  final QueueRepeat repeat;
   final bool shuffle;
   final String? error;
 
@@ -45,9 +45,9 @@ class PlaybackState {
       phase == PlaybackPhase.loading || phase == PlaybackPhase.buffering;
 
   bool get hasNext =>
-      index >= 0 && (index + 1 < queue.length || repeat == RepeatMode.all);
+      index >= 0 && (index + 1 < queue.length || repeat == QueueRepeat.all);
 
-  bool get hasPrevious => index > 0 || repeat == RepeatMode.all;
+  bool get hasPrevious => index > 0 || repeat == QueueRepeat.all;
 
   double get progress {
     if (duration.inMilliseconds <= 0) return 0;
@@ -64,7 +64,7 @@ class PlaybackState {
     Duration? buffered,
     Duration? duration,
     PlaybackPhase? phase,
-    RepeatMode? repeat,
+    QueueRepeat? repeat,
     bool? shuffle,
     String? error,
     bool clearError = false,
@@ -105,7 +105,7 @@ abstract class PlaybackEngine {
 
   Future<void> stop();
 
-  Future<void> setRepeat(RepeatMode mode);
+  Future<void> setRepeat(QueueRepeat mode);
 
   Future<void> setShuffle(bool enabled);
 

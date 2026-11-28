@@ -80,7 +80,10 @@ class StreamResolver {
       throw StreamUnavailable(reason);
     }
 
-    final Map<String, Object?>? streaming = json['streamingData'] as Map?;
+    final Object? rawStreaming = json['streamingData'];
+    final Map<String, Object?>? streaming = rawStreaming is Map
+        ? rawStreaming.cast<String, Object?>()
+        : null;
     if (streaming == null) {
       throw const StreamUnavailable('Tidak ada data streaming untuk lagu ini.');
     }

@@ -59,7 +59,7 @@ class PlaybackController extends Notifier<PlaybackState> {
 
   void seek(Duration position) => unawaited(_engine.seek(position));
 
-  void setRepeat(RepeatMode mode) => unawaited(_engine.setRepeat(mode));
+  void setRepeat(QueueRepeat mode) => unawaited(_engine.setRepeat(mode));
 
   void setShuffle(bool enabled) => unawaited(_engine.setShuffle(enabled));
 

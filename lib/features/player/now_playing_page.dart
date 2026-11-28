@@ -227,22 +227,22 @@ class NowPlayingPage extends ConsumerWidget {
                     const SizedBox(width: 6),
                     IconButton(
                       tooltip: switch (playback.repeat) {
-                        RepeatMode.off => 'Ulangi: mati',
-                        RepeatMode.all => 'Ulangi: semua',
-                        RepeatMode.one => 'Ulangi: satu lagu',
+                        QueueRepeat.off => 'Ulangi: mati',
+                        QueueRepeat.all => 'Ulangi: semua',
+                        QueueRepeat.one => 'Ulangi: satu lagu',
                       },
                       onPressed: () => controller.setRepeat(
                         switch (playback.repeat) {
-                          RepeatMode.off => RepeatMode.all,
-                          RepeatMode.all => RepeatMode.one,
-                          RepeatMode.one => RepeatMode.off,
+                          QueueRepeat.off => QueueRepeat.all,
+                          QueueRepeat.all => QueueRepeat.one,
+                          QueueRepeat.one => QueueRepeat.off,
                         },
                       ),
                       icon: Icon(
-                        playback.repeat == RepeatMode.one
+                        playback.repeat == QueueRepeat.one
                             ? Icons.repeat_one_rounded
                             : Icons.repeat_rounded,
-                        color: playback.repeat == RepeatMode.off
+                        color: playback.repeat == QueueRepeat.off
                             ? HarmoniaColors.textMuted
                             : HarmoniaColors.accent,
                         size: 22,

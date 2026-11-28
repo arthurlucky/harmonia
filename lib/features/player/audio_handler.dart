@@ -95,7 +95,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     if (_state.queue.isEmpty) return;
     int target = _state.index + 1;
     if (target >= _state.queue.length) {
-      if (_state.repeat == RepeatMode.off) return;
+      if (_state.repeat == QueueRepeat.off) return;
       target = 0;
     }
     if (_state.shuffle && _state.queue.length > 1) {
@@ -113,7 +113,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     }
     int target = _state.index - 1;
     if (target < 0) {
-      if (_state.repeat == RepeatMode.off) {
+      if (_state.repeat == QueueRepeat.off) {
         await seek(Duration.zero);
         return;
       }
@@ -122,13 +122,14 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     await _load(target, autoplay: true);
   }
 
+  @override
   Future<void> seek(Duration position) async {
     await _player.seek(position);
     _emit(_state.copyWith(position: position));
   }
 
   @override
-  Future<void> setRepeat(RepeatMode mode) async {
+  Future<void> setRepeat(QueueRepeat mode) async {
     _emit(_state.copyWith(repeat: mode));
   }
 
@@ -180,9 +181,10 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   Future<void> setRepeatMode(audio.AudioServiceRepeatMode repeatMode) async {
     await setRepeat(
       switch (repeatMode) {
-        audio.AudioServiceRepeatMode.none => RepeatMode.off,
-        audio.AudioServiceRepeatMode.all => RepeatMode.all,
-        audio.AudioServiceRepeatMode.one => RepeatMode.one,
+        audio.AudioServiceRepeatMode.none => QueueRepeat.off,
+        audio.AudioServiceRepeatMode.all => QueueRepeat.all,
+        audio.AudioServiceRepeatMode.one => QueueRepeat.one,
+        audio.AudioServiceRepeatMode.group => QueueRepeat.all,
       },
     );
   }
@@ -265,7 +267,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     );
 
     if (phase == PlaybackPhase.completed) {
-      if (_state.repeat == RepeatMode.one) {
+      if (_state.repeat == QueueRepeat.one) {
         unawaited(_restart());
       } else {
         unawaited(_advance());
@@ -281,7 +283,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   Future<void> _advance() async {
     final bool canAdvance =
         _state.index + 1 < _state.queue.length ||
-        _state.repeat == RepeatMode.all;
+        _state.repeat == QueueRepeat.all;
     if (!canAdvance) {
       _emit(_state.copyWith(playing: false));
       return;
@@ -344,9 +346,9 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
         speed: 1.0,
         queueIndex: state.index < 0 ? null : state.index,
         repeatMode: switch (state.repeat) {
-          RepeatMode.off => audio.AudioServiceRepeatMode.none,
-          RepeatMode.all => audio.AudioServiceRepeatMode.all,
-          RepeatMode.one => audio.AudioServiceRepeatMode.one,
+          QueueRepeat.off => audio.AudioServiceRepeatMode.none,
+          QueueRepeat.all => audio.AudioServiceRepeatMode.all,
+          QueueRepeat.one => audio.AudioServiceRepeatMode.one,
         },
         shuffleMode: state.shuffle
             ? audio.AudioServiceShuffleMode.all

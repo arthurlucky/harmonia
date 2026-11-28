@@ -79,7 +79,7 @@ class FakePlaybackEngine implements PlaybackEngine {
   Future<void> stop() async => _emit(const PlaybackState());
 
   @override
-  Future<void> setRepeat(RepeatMode mode) async {
+  Future<void> setRepeat(QueueRepeat mode) async {
     _emit(_state.copyWith(repeat: mode));
   }
 
