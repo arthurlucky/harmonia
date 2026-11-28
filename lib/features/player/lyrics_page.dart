@@ -154,7 +154,7 @@ class _LyricsView extends StatefulWidget {
   State<_LyricsView> createState() => _LyricsViewState();
 }
 
-class _LyricsViewState extends ConsumerState<_LyricsView> {
+class _LyricsViewState extends State<_LyricsView> {
   late ScrollController _scrollController;
   late StreamSubscription<Duration> _positionSubscription;
 

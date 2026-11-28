@@ -142,11 +142,9 @@ final FutureProvider<LyricsRepository> lyricsRepositoryProvider =
       },
     );
 
-final FutureProvider.family<Lyrics?, Song> lyricsProvider =
-    FutureProvider.family<Lyrics?, Song>(
-      (ref, Song song) async {
-        final LyricsRepository repo =
-            await ref.watch(lyricsRepositoryProvider.future);
-        return repo.fetch(song);
-      },
-    );
+final lyricsProvider =
+    FutureProvider.family<Lyrics?, Song>((ref, Song song) async {
+  final LyricsRepository repo =
+      await ref.watch(lyricsRepositoryProvider.future);
+  return repo.fetch(song);
+});
