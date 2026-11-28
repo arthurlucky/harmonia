@@ -4,106 +4,70 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/song.dart';
 import '../../data/repositories/library_repository.dart';
+import 'audio_handler.dart';
+import 'playback_engine.dart';
 
-/// What the player is doing.
+export 'playback_engine.dart';
+
+/// The engine used by the app. `main()` overrides it with the real
+/// `audio_service` handler; tests override it with a silent fake.
+final Provider<PlaybackEngine> playbackEngineProvider = Provider<PlaybackEngine>(
+  (ref) => HarmoniaAudioHandler(),
+);
+
+/// Riverpod-facing wrapper around [PlaybackEngine].
 ///
-/// M2 keeps a real queue but still simulates the transport; M3 swaps the body
-/// of [PlaybackController] for `just_audio` while keeping this state shape.
-class PlaybackState {
-  const PlaybackState({
-    this.queue = const <Song>[],
-    this.index = -1,
-    this.isPlaying = false,
-    this.position = Duration.zero,
-  });
-
-  final List<Song> queue;
-  final int index;
-  final bool isPlaying;
-  final Duration position;
-
-  Song? get song {
-    if (index < 0 || index >= queue.length) return null;
-    return queue[index];
-  }
-
-  bool get hasSong => song != null;
-
-  bool get hasNext => index >= 0 && index + 1 < queue.length;
-
-  bool get hasPrevious => index > 0;
-
-  PlaybackState copyWith({
-    List<Song>? queue,
-    int? index,
-    bool? isPlaying,
-    Duration? position,
-  }) {
-    return PlaybackState(
-      queue: queue ?? this.queue,
-      index: index ?? this.index,
-      isPlaying: isPlaying ?? this.isPlaying,
-      position: position ?? this.position,
-    );
-  }
-}
-
+/// Keeping this thin means widgets never touch the audio plugin directly, and
+/// widget tests can run without the platform channels.
 class PlaybackController extends Notifier<PlaybackState> {
+  StreamSubscription<PlaybackState>? _subscription;
+  String? _recordedId;
+
   @override
-  PlaybackState build() => const PlaybackState();
-
-  void play(Song song) => playAll(<Song>[song]);
-
-  /// Starts [songs] at [startIndex]; the whole list becomes the queue.
-  void playAll(List<Song> songs, {int startIndex = 0}) {
-    if (songs.isEmpty) return;
-    int index = startIndex;
-    if (index < 0) index = 0;
-    if (index >= songs.length) index = songs.length - 1;
-    state = PlaybackState(
-      queue: List<Song>.unmodifiable(songs),
-      index: index,
-      isPlaying: true,
-    );
-    _record(songs[index]);
+  PlaybackState build() {
+    final PlaybackEngine engine = ref.watch(playbackEngineProvider);
+    _subscription = engine.changes.listen(_onEngineState);
+    ref.onDispose(() => _subscription?.cancel());
+    return engine.state;
   }
 
-  void togglePlayPause() {
-    if (!state.hasSong) return;
-    state = state.copyWith(isPlaying: !state.isPlaying);
-  }
-
-  void next() {
-    if (!state.hasNext) return;
-    final PlaybackState next = state.copyWith(
-      index: state.index + 1,
-      position: Duration.zero,
-      isPlaying: true,
-    );
+  void _onEngineState(PlaybackState next) {
     state = next;
     final Song? song = next.song;
-    if (song != null) _record(song);
+    if (song != null && song.id != _recordedId) {
+      _recordedId = song.id;
+      unawaited(ref.read(libraryRepositoryProvider).recordPlay(song));
+    }
   }
 
-  void previous() {
-    if (!state.hasPrevious) return;
-    final PlaybackState previous = state.copyWith(
-      index: state.index - 1,
-      position: Duration.zero,
-      isPlaying: true,
-    );
-    state = previous;
-    final Song? song = previous.song;
-    if (song != null) _record(song);
+  PlaybackEngine get _engine => ref.read(playbackEngineProvider);
+
+  void play(Song song) => unawaited(playAll(<Song>[song]));
+
+  Future<void> playAll(List<Song> songs, {int startIndex = 0}) async {
+    if (songs.isEmpty) return;
+    _recordedId = null;
+    await _engine.playQueue(songs, startIndex);
+    state = _engine.state;
   }
+
+  void togglePlayPause() => unawaited(_engine.toggle());
+
+  void next() => unawaited(_engine.next());
+
+  void previous() => unawaited(_engine.previous());
+
+  void seek(Duration position) => unawaited(_engine.seek(position));
+
+  void setRepeat(RepeatMode mode) => unawaited(_engine.setRepeat(mode));
+
+  void setShuffle(bool enabled) => unawaited(_engine.setShuffle(enabled));
 
   void stop() {
-    state = const PlaybackState();
+    _recordedId = null;
+    unawaited(_engine.stop());
   }
 
-  void _record(Song song) {
-    unawaited(ref.read(libraryRepositoryProvider).recordPlay(song));
-  }
 }
 
 final NotifierProvider<PlaybackController, PlaybackState>

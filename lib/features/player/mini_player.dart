@@ -23,6 +23,9 @@ class MiniPlayer extends ConsumerWidget {
     final Set<String> likedIds =
         ref.watch(likedIdsProvider).value ?? const <String>{};
     final bool liked = likedIds.contains(song.id);
+    final PlaybackController controller = ref.read(
+      playbackControllerProvider.notifier,
+    );
 
     return Material(
       color: HarmoniaColors.surfaceHigh,
@@ -31,7 +34,10 @@ class MiniPlayer extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Container(height: 2, color: const Color(0xFF2A2731)),
+            _ProgressLine(
+              position: playback.position,
+              duration: playback.duration,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
               child: Row(
@@ -59,12 +65,16 @@ class MiniPlayer extends ConsumerWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          song.artist,
+                          playback.isLoading
+                              ? 'Memuat…'
+                              : (playback.error ?? song.artist),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
-                            color: HarmoniaColors.textMuted,
+                            color: playback.error != null
+                                ? const Color(0xFFE08A8A)
+                                : HarmoniaColors.textMuted,
                           ),
                         ),
                       ],
@@ -88,21 +98,20 @@ class MiniPlayer extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: playback.isPlaying ? 'Pause' : 'Play',
-                    onPressed: () => ref
-                        .read(playbackControllerProvider.notifier)
-                        .togglePlayPause(),
+                    tooltip: playback.playing ? 'Pause' : 'Play',
+                    onPressed: controller.togglePlayPause,
                     icon: Icon(
-                      playback.isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
+                      playback.isLoading
+                          ? Icons.hourglass_empty_rounded
+                          : (playback.playing
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded),
                       size: 26,
                     ),
                   ),
                   IconButton(
                     tooltip: 'Tutup',
-                    onPressed: () =>
-                        ref.read(playbackControllerProvider.notifier).stop(),
+                    onPressed: controller.stop,
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 20,
@@ -114,6 +123,31 @@ class MiniPlayer extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProgressLine extends StatelessWidget {
+  const _ProgressLine({required this.position, required this.duration});
+
+  final Duration position;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) {
+    final double value = duration.inMilliseconds <= 0
+        ? 0
+        : (position.inMilliseconds / duration.inMilliseconds)
+              .clamp(0.0, 1.0)
+              .toDouble();
+    return SizedBox(
+      height: 2,
+      child: LinearProgressIndicator(
+        value: value,
+        minHeight: 2,
+        backgroundColor: const Color(0xFF2A2731),
+        valueColor: const AlwaysStoppedAnimation<Color>(HarmoniaColors.accent),
       ),
     );
   }

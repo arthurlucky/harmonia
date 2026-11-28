@@ -8,6 +8,8 @@ import 'package:harmonia/data/models/media.dart';
 import 'package:harmonia/data/models/playlist.dart';
 import 'package:harmonia/data/models/song.dart';
 import 'package:harmonia/data/repositories/music_repository.dart';
+import 'package:harmonia/features/player/fake_playback_engine.dart';
+import 'package:harmonia/features/player/playback_controller.dart';
 
 const Timeout _shortTimeout = Timeout(Duration(seconds: 45));
 
@@ -70,12 +72,15 @@ class _FakeMusicRepository implements MusicRepository {
 void main() {
   group('widget shell', () {
     late LocalStore store;
+    late FakePlaybackEngine engine;
 
     setUp(() async {
       store = await LocalStore.memory();
+      engine = FakePlaybackEngine();
     });
 
     tearDown(() async {
+      await engine.disposeEngine();
       await store.close();
     });
 
@@ -87,6 +92,7 @@ void main() {
             musicRepositoryProvider.overrideWith(
               (ref) => const _FakeMusicRepository(),
             ),
+            playbackEngineProvider.overrideWith((ref) => engine),
           ],
           child: const HarmoniaApp(),
         ),
@@ -155,9 +161,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(find.text('Album'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Album'));
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(find.text('Test Album'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Test Album'));
         await tester.pumpAndSettle();
 

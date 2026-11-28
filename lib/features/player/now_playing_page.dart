@@ -41,6 +41,9 @@ class NowPlayingPage extends ConsumerWidget {
     final PlaybackController controller = ref.read(
       playbackControllerProvider.notifier,
     );
+    final Duration duration = playback.duration > Duration.zero
+        ? playback.duration
+        : song.duration;
 
     return Scaffold(
       body: Container(
@@ -163,30 +166,33 @@ class NowPlayingPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: _Scrubber(
-                  position: playback.position,
-                  duration: song.duration,
-                ),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _Scrubber(
+                  position: playback.position,
+                  duration: duration,
+                  onSeek: controller.seek,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    const IconButton(
-                      tooltip: 'Acak',
-                      onPressed: null,
+                    IconButton(
+                      tooltip: playback.shuffle ? 'Matikan acak' : 'Acak',
+                      onPressed: () => controller.setShuffle(!playback.shuffle),
                       icon: Icon(
                         Icons.shuffle_rounded,
-                        color: HarmoniaColors.textMuted,
-                        size: 20,
+                        color: playback.shuffle
+                            ? HarmoniaColors.accent
+                            : HarmoniaColors.textMuted,
+                        size: 22,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 6),
                     IconButton(
                       tooltip: 'Sebelumnya',
                       onPressed: playback.hasPrevious
@@ -200,12 +206,13 @@ class NowPlayingPage extends ConsumerWidget {
                         size: 34,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 6),
                     _PlayButton(
-                      isPlaying: playback.isPlaying,
+                      isPlaying: playback.playing,
+                      isLoading: playback.isLoading,
                       onPressed: controller.togglePlayPause,
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 6),
                     IconButton(
                       tooltip: 'Berikutnya',
                       onPressed: playback.hasNext ? controller.next : null,
@@ -217,31 +224,55 @@ class NowPlayingPage extends ConsumerWidget {
                         size: 34,
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    const IconButton(
-                      tooltip: 'Ulangi',
-                      onPressed: null,
+                    const SizedBox(width: 6),
+                    IconButton(
+                      tooltip: switch (playback.repeat) {
+                        RepeatMode.off => 'Ulangi: mati',
+                        RepeatMode.all => 'Ulangi: semua',
+                        RepeatMode.one => 'Ulangi: satu lagu',
+                      },
+                      onPressed: () => controller.setRepeat(
+                        switch (playback.repeat) {
+                          RepeatMode.off => RepeatMode.all,
+                          RepeatMode.all => RepeatMode.one,
+                          RepeatMode.one => RepeatMode.off,
+                        },
+                      ),
                       icon: Icon(
-                        Icons.repeat_rounded,
-                        color: HarmoniaColors.textMuted,
-                        size: 20,
+                        playback.repeat == RepeatMode.one
+                            ? Icons.repeat_one_rounded
+                            : Icons.repeat_rounded,
+                        color: playback.repeat == RepeatMode.off
+                            ? HarmoniaColors.textMuted
+                            : HarmoniaColors.accent,
+                        size: 22,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              Text(
-                playback.queue.length > 1
-                    ? '${playback.index + 1} dari ${playback.queue.length} lagu'
-                    : 'Mesin audio asli menyusul di M3',
-                style: const TextStyle(
-                  fontSize: 11,
-                  letterSpacing: 0.4,
-                  color: HarmoniaColors.textMuted,
+              SizedBox(
+                height: 26,
+                child: Center(
+                  child: Text(
+                    playback.error ??
+                        (playback.queue.length > 1
+                            ? '${playback.index + 1} dari '
+                                  '${playback.queue.length} lagu'
+                            : 'YouTube Music · tidak resmi'),
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 0.2,
+                      color: playback.error != null
+                          ? const Color(0xFFE08A8A)
+                          : HarmoniaColors.textMuted,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: 18),
             ],
           ),
         ),
@@ -251,9 +282,14 @@ class NowPlayingPage extends ConsumerWidget {
 }
 
 class _PlayButton extends StatelessWidget {
-  const _PlayButton({required this.isPlaying, required this.onPressed});
+  const _PlayButton({
+    required this.isPlaying,
+    required this.isLoading,
+    required this.onPressed,
+  });
 
   final bool isPlaying;
+  final bool isLoading;
   final VoidCallback onPressed;
 
   @override
@@ -272,7 +308,9 @@ class _PlayButton extends StatelessWidget {
           ),
         ),
         child: Icon(
-          isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+          isLoading
+              ? Icons.hourglass_empty_rounded
+              : (isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
           size: 34,
           color: HarmoniaColors.ink,
         ),
@@ -281,16 +319,23 @@ class _PlayButton extends StatelessWidget {
   }
 }
 
-class _Scrubber extends StatelessWidget {
-  const _Scrubber({required this.position, required this.duration});
+class _Scrubber extends StatefulWidget {
+  const _Scrubber({
+    required this.position,
+    required this.duration,
+    required this.onSeek,
+  });
 
   final Duration position;
   final Duration duration;
+  final ValueChanged<Duration> onSeek;
 
-  String get _positionLabel => _label(position);
+  @override
+  State<_Scrubber> createState() => _ScrubberState();
+}
 
-  String get _durationLabel =>
-      duration == Duration.zero ? '--:--' : _label(duration);
+class _ScrubberState extends State<_Scrubber> {
+  double? _dragValue;
 
   static String _label(Duration value) {
     final int minutes = value.inMinutes;
@@ -300,43 +345,54 @@ class _Scrubber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double rawProgress = duration.inMilliseconds == 0
-        ? 0
-        : position.inMilliseconds / duration.inMilliseconds;
-    final double progress = rawProgress.clamp(0.0, 1.0).toDouble();
+    final double max = widget.duration.inMilliseconds.toDouble();
+    final double current = _dragValue ?? widget.position.inMilliseconds.toDouble();
+    final Duration shown = _dragValue == null
+        ? widget.position
+        : Duration(milliseconds: _dragValue!.round());
 
     return Column(
       children: <Widget>[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 3,
-            backgroundColor: const Color(0xFF2A2731),
-            valueColor: const AlwaysStoppedAnimation<Color>(
-              HarmoniaColors.accent,
-            ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 3,
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+          ),
+          child: Slider(
+            value: max <= 0 ? 0 : current.clamp(0, max).toDouble(),
+            max: max <= 0 ? 1 : max,
+            onChanged: max <= 0
+                ? null
+                : (double value) => setState(() => _dragValue = value),
+            onChangeEnd: (double value) {
+              widget.onSeek(Duration(milliseconds: value.round()));
+              setState(() => _dragValue = null);
+            },
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: <Widget>[
-            Text(
-              _positionLabel,
-              style: const TextStyle(
-                fontSize: 11,
-                color: HarmoniaColors.textMuted,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Text(
+                _label(shown),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: HarmoniaColors.textMuted,
+                ),
               ),
-            ),
-            Text(
-              _durationLabel,
-              style: const TextStyle(
-                fontSize: 11,
-                color: HarmoniaColors.textMuted,
+              Text(
+                widget.duration == Duration.zero
+                    ? '--:--'
+                    : _label(widget.duration),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: HarmoniaColors.textMuted,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

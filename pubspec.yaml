@@ -2,7 +2,7 @@ name: harmonia
 description: "Harmonia — a YouTube Music client for Android, built with Flutter."
 publish_to: 'none'
 
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.11.0
@@ -19,6 +19,11 @@ dependencies:
 
   # Network
   http: ^1.6.0
+
+  # Playback (M3): audio engine + background service + audio focus
+  just_audio: ^0.10.6
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
 
   # Local database (sembast: reactive, no code generation)
   sembast: ^3.8.0
