@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/json_cache.dart';
 import '../models/lyrics.dart';
 import '../models/song.dart';
-import 'lyrics_client.dart';
+import '../sources/lyrics_client.dart';
 
 /// Fetches and caches lyrics for songs.
 class LyricsRepository {

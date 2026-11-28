@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
-import '../../core/format.dart';
 import '../../data/models/lyrics.dart';
 import '../../data/models/song.dart';
 import '../../data/repositories/lyrics_repository.dart';
@@ -140,7 +139,7 @@ class LyricsPage extends ConsumerWidget {
   }
 }
 
-class _LyricsView extends ConsumerStatefulWidget {
+class _LyricsView extends StatefulWidget {
   const _LyricsView({
     required this.lyrics,
     required this.position,

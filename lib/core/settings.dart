@@ -1,4 +1,4 @@
-import '../db/local_store.dart';
+import 'package:harmonia/data/db/local_store.dart';
 
 /// App settings persisted to disk.
 class AppSettings {
