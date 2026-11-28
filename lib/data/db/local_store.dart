@@ -1,6 +1,5 @@
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sembast/sembast.dart';
 import 'package:sembast/sembast_io.dart';
 import 'package:sembast/sembast_memory.dart';
 
@@ -16,15 +15,15 @@ class LocalStore {
 
   final Database _db;
 
-  static const StoreRef<String, Map<String, Object?>> _liked =
+  static final StoreRef<String, Map<String, Object?>> _liked =
       StoreRef<String, Map<String, Object?>>('liked_songs');
-  static const StoreRef<int, Map<String, Object?>> _history =
+  static final StoreRef<int, Map<String, Object?>> _history =
       StoreRef<int, Map<String, Object?>>('play_history');
-  static const StoreRef<int, Map<String, Object?>> _playlists =
+  static final StoreRef<int, Map<String, Object?>> _playlists =
       StoreRef<int, Map<String, Object?>>('playlists');
-  static const StoreRef<int, Map<String, Object?>> _playlistItems =
+  static final StoreRef<int, Map<String, Object?>> _playlistItems =
       StoreRef<int, Map<String, Object?>>('playlist_items');
-  static const StoreRef<String, Map<String, Object?>> _search =
+  static final StoreRef<String, Map<String, Object?>> _search =
       StoreRef<String, Map<String, Object?>>('search_history');
 
   /// Opens (or creates) the database inside the app documents directory.
@@ -170,10 +169,11 @@ class LocalStore {
   }
 
   Future<void> addToPlaylist(int playlistId, Song song) async {
-    final int count = await _playlistItems.count(
-      _db,
-      filter: Filter.equals('playlistId', playlistId),
-    );
+    final int count =
+        (await _playlistItems.find(
+          _db,
+          finder: Finder(filter: Filter.equals('playlistId', playlistId)),
+        )).length;
     await _playlistItems.add(_db, <String, Object?>{
       ...song.toMap(),
       'playlistId': playlistId,
