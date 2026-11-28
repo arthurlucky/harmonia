@@ -2,9 +2,9 @@
 
 A YouTube Music client for Android, built with Flutter.
 
-> **Status:** M3 — the catalogue is live and audio is real. Search, the home
-> feed, album/artist/playlist pages and background playback with notification
-> controls all work against YouTube Music.
+> **Status:** M4 — audio caching & auto-delete, karaoke lyrics (BiniLyrics +
+> LRCLIB), word-synced highlighting, and persistent app settings. All features
+> from M0–M3 remain solid.
 
 ## Downloads
 
@@ -31,7 +31,11 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
   - queue, play/pause, next/previous, seek, shuffle and off/all/one repeat,
   - background playback with a media notification, lock-screen controls and
     headset buttons,
-  - stream URLs resolved on demand and cached until they expire.
+  - stream URLs resolved on demand and cached until they expire,
+  - **audio caching with auto-delete** (keep last N files, clear quota at
+    startup),
+  - **word-synced karaoke lyrics** via BiniLyrics (LyricsPlus) + LRCLIB fallback
+    with syllable-level highlighting and customizable time offset.
 - Local storage (sembast, reactive): liked songs, play history, local
   playlists, search history.
 - Material 3 dark theme with a custom gold/violet palette.
@@ -96,8 +100,8 @@ network.
 | M1 | App shell, routing, Riverpod, local store ✅ |
 | M2 | YouTube Music data (search, browse, album, artist, playlist) ✅ |
 | M3 | Playback: `just_audio` + `audio_service` ✅ |
-| M4 | Offline downloads, queue screen, UI polish |
-| M5 | Release signing, `v1.0.0` |
+| M4 | Audio caching, karaoke lyrics (BiniLyrics + LRCLIB), app settings ✅ |
+| M5 | Queue screen, release signing, `v1.0.0` |
 
 ## Legal
 
