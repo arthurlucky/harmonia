@@ -42,6 +42,10 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
+# Generated code (built in CI with build_runner)
+*.g.dart
+*.freezed.dart
+
 # Local secrets / scratch files — never commit these
 PLAN.md
 .env
