@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/app_settings.dart';
 import '../../data/models/lyrics.dart';
 import '../../data/models/song.dart';
 import '../../data/repositories/lyrics_repository.dart';
