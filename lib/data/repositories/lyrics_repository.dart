@@ -18,7 +18,7 @@ class LyricsRepository {
     final String cacheKey = 'lyrics:${song.id}';
 
     if (_cache != null) {
-      final Map<String, Object?>? cached = await _cache!.read(
+      final Map<String, Object?>? cached = await _cache.read(
         cacheKey,
         ttl: const Duration(days: 7),
       );
@@ -36,7 +36,7 @@ class LyricsRepository {
     );
 
     if (lyrics != null && _cache != null) {
-      await _cache!.write(
+      await _cache.write(
         cacheKey,
         _toCached(lyrics),
         ttl: const Duration(days: 7),
@@ -143,8 +143,8 @@ final FutureProvider<LyricsRepository> lyricsRepositoryProvider =
     );
 
 final lyricsProvider =
-    FutureProvider.family<Lyrics?, Song>((ref, Song song) async {
+    FutureProvider.family<Lyrics?, Song>((ref, song) async {
   final LyricsRepository repo =
       await ref.watch(lyricsRepositoryProvider.future);
-  return repo.fetch(song);
+  return repo.fetch(song as Song);
 });
