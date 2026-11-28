@@ -1,10 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/local_store.dart';
 import '../db/store_provider.dart';
-import '../models/app_settings.dart';
 import '../models/lyrics.dart';
 import '../models/song.dart';
 import '../repositories/settings_repository.dart';
