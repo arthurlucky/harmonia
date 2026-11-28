@@ -1,0 +1,384 @@
+{
+ "header": {
+  "musicResponsiveHeaderRenderer": {
+   "thumbnail": {
+    "musicThumbnailRenderer": {
+     "thumbnail": {
+      "thumbnails": [
+       {
+        "url": "https://yt3.googleusercontent.com/0LkNos-al_3gRdfeVnsoULGEInj8_1uQkE4p9nT_6heSYKzO2emQrqm-XcexNEhl_sfTueS-gT45yoQ=w60-h60-l90-rj",
+        "width": 60,
+        "height": 60
+       },
+       {
+        "url": "https://yt3.googleusercontent.com/0LkNos-al_3gRdfeVnsoULGEInj8_1uQkE4p9nT_6heSYKzO2emQrqm-XcexNEhl_sfTueS-gT45yoQ=w120-h120-l90-rj",
+        "width": 120,
+        "height": 120
+       }
+      ]
+     },
+     "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+     "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+    }
+   },
+   "title": {
+    "runs": [
+     {
+      "text": "Manusia"
+     }
+    ]
+   },
+   "subtitle": {
+    "runs": [
+     {
+      "text": "Album"
+     },
+     {
+      "text": " \u2022 "
+     },
+     {
+      "text": "2022"
+     }
+    ]
+   },
+   "straplineTextOne": {
+    "runs": [
+     {
+      "text": "Tulus",
+      "navigationEndpoint": {
+       "browseEndpoint": {
+        "browseId": "UC_DHlXllTSMB8pTC38_leFg",
+        "browseEndpointContextSupportedConfigs": {
+         "browseEndpointContextMusicConfig": {
+          "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   "straplineThumbnail": {
+    "musicThumbnailRenderer": {
+     "thumbnail": {
+      "thumbnails": [
+       {
+        "url": "https://yt3.googleusercontent.com/h8P1jEIZLM8lkMxNA6Nbq98b43wcqllJSNmcZTCRPAB-F6rG_0Nqw5w7fwou0PN1QGwSW5viwWD5NV0=w60-h60-p-l90-rj",
+        "width": 60,
+        "height": 60
+       },
+       {
+        "url": "https://yt3.googleusercontent.com/h8P1jEIZLM8lkMxNA6Nbq98b43wcqllJSNmcZTCRPAB-F6rG_0Nqw5w7fwou0PN1QGwSW5viwWD5NV0=w120-h120-p-l90-rj",
+        "width": 120,
+        "height": 120
+       }
+      ]
+     },
+     "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+     "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+    }
+   },
+   "secondSubtitle": {
+    "runs": [
+     {
+      "text": "10 songs"
+     },
+     {
+      "text": " \u2022 "
+     },
+     {
+      "text": "38 minutes"
+     }
+    ]
+   }
+  }
+ },
+ "contents": {
+  "sectionListRenderer": {
+   "contents": [
+    {
+     "musicShelfRenderer": {
+      "contents": [
+       {
+        "musicResponsiveListItemRenderer": {
+         "flexColumns": [
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Tujuh Belas",
+               "navigationEndpoint": {
+                "watchEndpoint": {
+                 "videoId": "cA7Gzh2ISL0",
+                 "playlistId": "OLAK5uy_kZv-qzpXB3MU-BG72A2o_5YV3M76vTtUQ",
+                 "loggingContext": {
+                  "vssLoggingContext": {
+                   "serializedContextData": "GilPTEFLNXV5X2tadi1xenBYQjNNVS1CRzcyQTJvXzVZVjNNNzZ2VHRVUQ%3D%3D"
+                  }
+                 },
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                  }
+                 }
+                }
+               }
+              }
+             ]
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {},
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "38M plays"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          }
+         ],
+         "fixedColumns": [
+          {
+           "musicResponsiveListItemFixedColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "4:15"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+            "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL"
+           }
+          }
+         ],
+         "playlistItemData": {
+          "playlistSetVideoId": "87310E777692D780",
+          "videoId": "cA7Gzh2ISL0"
+         },
+         "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM",
+         "index": {
+          "runs": [
+           {
+            "text": "1"
+           }
+          ]
+         },
+         "multiSelectCheckbox": {
+          "checkboxRenderer": {
+           "onSelectionChangeCommand": {
+            "updateMultiSelectStateCommand": {
+             "multiSelectParams": "CAMSKU9MQUs1dXlfa1p2LXF6cFhCM01VLUJHNzJBMm9fNVlWM003NnZUdFVR",
+             "multiSelectItem": "Ch8KC2NBN0d6aDJJU0wwEhA4NzMxMEU3Nzc2OTJENzgw"
+            }
+           },
+           "checkedState": "CHECKBOX_CHECKED_STATE_UNCHECKED"
+          }
+         }
+        }
+       },
+       {
+        "musicResponsiveListItemRenderer": {
+         "flexColumns": [
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Kelana",
+               "navigationEndpoint": {
+                "watchEndpoint": {
+                 "videoId": "Wc2ykyBEgIw",
+                 "playlistId": "OLAK5uy_kZv-qzpXB3MU-BG72A2o_5YV3M76vTtUQ",
+                 "loggingContext": {
+                  "vssLoggingContext": {
+                   "serializedContextData": "GilPTEFLNXV5X2tadi1xenBYQjNNVS1CRzcyQTJvXzVZVjNNNzZ2VHRVUQ%3D%3D"
+                  }
+                 },
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                  }
+                 }
+                }
+               }
+              }
+             ]
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {},
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "9.3M plays"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          }
+         ],
+         "fixedColumns": [
+          {
+           "musicResponsiveListItemFixedColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "3:12"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+            "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL"
+           }
+          }
+         ],
+         "playlistItemData": {
+          "playlistSetVideoId": "AEBDBF5CB9A3EB1F",
+          "videoId": "Wc2ykyBEgIw"
+         },
+         "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM",
+         "index": {
+          "runs": [
+           {
+            "text": "2"
+           }
+          ]
+         },
+         "multiSelectCheckbox": {
+          "checkboxRenderer": {
+           "onSelectionChangeCommand": {
+            "updateMultiSelectStateCommand": {
+             "multiSelectParams": "CAMSKU9MQUs1dXlfa1p2LXF6cFhCM01VLUJHNzJBMm9fNVlWM003NnZUdFVR",
+             "multiSelectItem": "Ch8KC1djMnlreUJFZ0l3EhBBRUJEQkY1Q0I5QTNFQjFG"
+            }
+           },
+           "checkedState": "CHECKBOX_CHECKED_STATE_UNCHECKED"
+          }
+         }
+        }
+       },
+       {
+        "musicResponsiveListItemRenderer": {
+         "flexColumns": [
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Remedi",
+               "navigationEndpoint": {
+                "watchEndpoint": {
+                 "videoId": "12LLF5HZvh8",
+                 "playlistId": "OLAK5uy_kZv-qzpXB3MU-BG72A2o_5YV3M76vTtUQ",
+                 "loggingContext": {
+                  "vssLoggingContext": {
+                   "serializedContextData": "GilPTEFLNXV5X2tadi1xenBYQjNNVS1CRzcyQTJvXzVZVjNNNzZ2VHRVUQ%3D%3D"
+                  }
+                 },
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                  }
+                 }
+                }
+               }
+              }
+             ]
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {},
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "9M plays"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          }
+         ],
+         "fixedColumns": [
+          {
+           "musicResponsiveListItemFixedColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "4:08"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+            "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL"
+           }
+          }
+         ],
+         "playlistItemData": {
+          "playlistSetVideoId": "C4FAD608A129821A",
+          "videoId": "12LLF5HZvh8"
+         },
+         "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM",
+         "index": {
+          "runs": [
+           {
+            "text": "3"
+           }
+          ]
+         },
+         "multiSelectCheckbox": {
+          "checkboxRenderer": {
+           "onSelectionChangeCommand": {
+            "updateMultiSelectStateCommand": {
+             "multiSelectParams": "CAMSKU9MQUs1dXlfa1p2LXF6cFhCM01VLUJHNzJBMm9fNVlWM003NnZUdFVR",
+             "multiSelectItem": "Ch8KCzEyTExGNUhadmg4EhBDNEZBRDYwOEExMjk4MjFB"
+            }
+           },
+           "checkedState": "CHECKBOX_CHECKED_STATE_UNCHECKED"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

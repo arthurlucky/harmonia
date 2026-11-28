@@ -1,0 +1,363 @@
+{
+ "contents": {
+  "sectionListRenderer": {
+   "contents": [
+    {
+     "musicShelfRenderer": {
+      "title": {
+       "runs": [
+        {
+         "text": "Songs"
+        }
+       ]
+      },
+      "contents": [
+       {
+        "musicResponsiveListItemRenderer": {
+         "thumbnail": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/xrGDyYO3umAVFdsdyIM2G451xiAxCD6haJkCQel6TQlqE-XsEUCGsj_Q5Er4YjFpjWqv-_Ze-VaPPL0j=w60-h60-l90-rj",
+              "width": 60,
+              "height": 60
+             },
+             {
+              "url": "https://yt3.googleusercontent.com/xrGDyYO3umAVFdsdyIM2G451xiAxCD6haJkCQel6TQlqE-XsEUCGsj_Q5Er4YjFpjWqv-_Ze-VaPPL0j=w120-h120-l90-rj",
+              "width": 120,
+              "height": 120
+             }
+            ]
+           },
+           "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+           "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+          }
+         },
+         "flexColumns": [
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Teh Hijau",
+               "navigationEndpoint": {
+                "watchEndpoint": {
+                 "videoId": "5F28ye50-Kc",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                  }
+                 }
+                }
+               }
+              }
+             ]
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Tulus",
+               "navigationEndpoint": {
+                "browseEndpoint": {
+                 "browseId": "UC_DHlXllTSMB8pTC38_leFg",
+                 "browseEndpointContextSupportedConfigs": {
+                  "browseEndpointContextMusicConfig": {
+                   "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                  }
+                 }
+                }
+               }
+              },
+              {
+               "text": " \u2022 "
+              },
+              {
+               "text": "Teh Hijau",
+               "navigationEndpoint": {
+                "browseEndpoint": {
+                 "browseId": "MPREb_RVAbNZdUasD",
+                 "browseEndpointContextSupportedConfigs": {
+                  "browseEndpointContextMusicConfig": {
+                   "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                  }
+                 }
+                }
+               }
+              },
+              {
+               "text": " \u2022 "
+              },
+              {
+               "text": "3:33"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "251M plays"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          }
+         ],
+         "playlistItemData": {
+          "videoId": "5F28ye50-Kc"
+         },
+         "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+        }
+       },
+       {
+        "musicResponsiveListItemRenderer": {
+         "thumbnail": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/GVP8sweLkDonRivFN_YMB6cWtbX1yEiBlumqIbLD1timw5DKXGdqiM5Lf5SKllFPdq4znOyz44MoDqKhIQ=w60-h60-l90-rj",
+              "width": 60,
+              "height": 60
+             },
+             {
+              "url": "https://yt3.googleusercontent.com/GVP8sweLkDonRivFN_YMB6cWtbX1yEiBlumqIbLD1timw5DKXGdqiM5Lf5SKllFPdq4znOyz44MoDqKhIQ=w120-h120-l90-rj",
+              "width": 120,
+              "height": 120
+             }
+            ]
+           },
+           "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+           "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+          }
+         },
+         "flexColumns": [
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Tulus",
+               "navigationEndpoint": {
+                "watchEndpoint": {
+                 "videoId": "1ZwoRzpxBAg",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                  }
+                 }
+                }
+               }
+              }
+             ]
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Tia, Teguh Vagetoz",
+               "navigationEndpoint": {
+                "browseEndpoint": {
+                 "browseId": "UC-bgFHekifZPTYYdlT_Xl_g",
+                 "browseEndpointContextSupportedConfigs": {
+                  "browseEndpointContextMusicConfig": {
+                   "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                  }
+                 }
+                }
+               }
+              },
+              {
+               "text": " \u2022 "
+              },
+              {
+               "text": "Tulus",
+               "navigationEndpoint": {
+                "browseEndpoint": {
+                 "browseId": "MPREb_vHRZF2K1Dsq",
+                 "browseEndpointContextSupportedConfigs": {
+                  "browseEndpointContextMusicConfig": {
+                   "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                  }
+                 }
+                }
+               }
+              },
+              {
+               "text": " \u2022 "
+              },
+              {
+               "text": "4:19"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "1.2M plays"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          }
+         ],
+         "playlistItemData": {
+          "videoId": "1ZwoRzpxBAg"
+         },
+         "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+        }
+       },
+       {
+        "musicResponsiveListItemRenderer": {
+         "thumbnail": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/0LkNos-al_3gRdfeVnsoULGEInj8_1uQkE4p9nT_6heSYKzO2emQrqm-XcexNEhl_sfTueS-gT45yoQ=w60-h60-l90-rj",
+              "width": 60,
+              "height": 60
+             },
+             {
+              "url": "https://yt3.googleusercontent.com/0LkNos-al_3gRdfeVnsoULGEInj8_1uQkE4p9nT_6heSYKzO2emQrqm-XcexNEhl_sfTueS-gT45yoQ=w120-h120-l90-rj",
+              "width": 120,
+              "height": 120
+             }
+            ]
+           },
+           "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+           "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+          }
+         },
+         "flexColumns": [
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Jatuh Suka",
+               "navigationEndpoint": {
+                "watchEndpoint": {
+                 "videoId": "qrnJL6P-QqQ",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                  }
+                 }
+                }
+               }
+              }
+             ]
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "Tulus",
+               "navigationEndpoint": {
+                "browseEndpoint": {
+                 "browseId": "UC_DHlXllTSMB8pTC38_leFg",
+                 "browseEndpointContextSupportedConfigs": {
+                  "browseEndpointContextMusicConfig": {
+                   "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                  }
+                 }
+                }
+               }
+              },
+              {
+               "text": " \u2022 "
+              },
+              {
+               "text": "Manusia",
+               "navigationEndpoint": {
+                "browseEndpoint": {
+                 "browseId": "MPREb_7FNmIeIV9kf",
+                 "browseEndpointContextSupportedConfigs": {
+                  "browseEndpointContextMusicConfig": {
+                   "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                  }
+                 }
+                }
+               }
+              },
+              {
+               "text": " \u2022 "
+              },
+              {
+               "text": "3:55"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          },
+          {
+           "musicResponsiveListItemFlexColumnRenderer": {
+            "text": {
+             "runs": [
+              {
+               "text": "168M plays"
+              }
+             ],
+             "accessibility": {}
+            },
+            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+           }
+          }
+         ],
+         "playlistItemData": {
+          "videoId": "qrnJL6P-QqQ"
+         },
+         "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+        }
+       }
+      ],
+      "continuations": [
+       {
+        "nextContinuationData": {
+         "continuation": "EqIDEgV0dWx1cxqYA0VnV0tBUUlJQVVnVWFnb1FDUkFGRUFvUUF4QUVnZ0VMTlVZeU9IbGxOVEF0UzJPQ0FRc3hXbmR2VW5wd2VFSkJaNElCQzNGeWJrcE1ObEF0VVhGUmdnRUxaRmROVFY5c2FuRjZiRW1DQVFzMlpEUkliMVF3Um1nMGM0SUJDMFUzYTBoMmFuWlZOa3BaZ2dFTGNXeFNUVEUxWnpNM1NHLUNBUXN6UmpKU2FsbHhWbEpQUVlJQkMybHNjRzlrU1haU1EzVXdnZ0VMWkdOdmVtMTNVSGRhU0ZtQ0FRdGtVVUZaT0hCcVFVbDBSWUlCQzBsNk9Ua3hkRU5YTmxObmdnRUxRVzU2WkdOM05uWkZSMW1DQVF0VlpXaEJWelZGZW1OeFNZSUJDMGhGYUMxU2MxZEdNMDgwZ2dFTFNXNWhSazFQTTBWV1ZXdUNBUXN4VW5KR05rVmxYMmx2TUlJQkN5MU9aVkV0VW00NVNFbGpnZ0VMVkdaT1kweDVhRjkxVjItQ0FRc3lOamR0UzJwRE4weFpWUSUzRCUzRBjx6tAu"
+        }
+       }
+      ],
+      "shelfDivider": {
+       "musicShelfDividerRenderer": {
+        "hidden": true
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

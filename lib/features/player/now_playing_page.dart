@@ -38,6 +38,9 @@ class NowPlayingPage extends ConsumerWidget {
     }
 
     final bool liked = likedIds.contains(song.id);
+    final PlaybackController controller = ref.read(
+      playbackControllerProvider.notifier,
+    );
 
     return Scaffold(
       body: Container(
@@ -161,9 +164,12 @@ class NowPlayingPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 28),
-                child: _Scrubber(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: _Scrubber(
+                  position: playback.position,
+                  duration: song.duration,
+                ),
               ),
               const SizedBox(height: 8),
               Padding(
@@ -171,43 +177,65 @@ class NowPlayingPage extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    const Icon(
-                      Icons.shuffle_rounded,
-                      color: HarmoniaColors.textMuted,
-                      size: 20,
+                    IconButton(
+                      tooltip: 'Acak',
+                      onPressed: null,
+                      icon: const Icon(
+                        Icons.shuffle_rounded,
+                        color: HarmoniaColors.textMuted,
+                        size: 20,
+                      ),
                     ),
-                    const SizedBox(width: 28),
-                    const Icon(
-                      Icons.skip_previous_rounded,
-                      color: Colors.white,
-                      size: 34,
+                    const SizedBox(width: 14),
+                    IconButton(
+                      tooltip: 'Sebelumnya',
+                      onPressed: playback.hasPrevious
+                          ? controller.previous
+                          : null,
+                      icon: Icon(
+                        Icons.skip_previous_rounded,
+                        color: playback.hasPrevious
+                            ? Colors.white
+                            : HarmoniaColors.textMuted,
+                        size: 34,
+                      ),
                     ),
-                    const SizedBox(width: 22),
+                    const SizedBox(width: 10),
                     _PlayButton(
                       isPlaying: playback.isPlaying,
-                      onPressed: () => ref
-                          .read(playbackControllerProvider.notifier)
-                          .togglePlayPause(),
+                      onPressed: controller.togglePlayPause,
                     ),
-                    const SizedBox(width: 22),
-                    const Icon(
-                      Icons.skip_next_rounded,
-                      color: Colors.white,
-                      size: 34,
+                    const SizedBox(width: 10),
+                    IconButton(
+                      tooltip: 'Berikutnya',
+                      onPressed: playback.hasNext ? controller.next : null,
+                      icon: Icon(
+                        Icons.skip_next_rounded,
+                        color: playback.hasNext
+                            ? Colors.white
+                            : HarmoniaColors.textMuted,
+                        size: 34,
+                      ),
                     ),
-                    const SizedBox(width: 28),
-                    const Icon(
-                      Icons.repeat_rounded,
-                      color: HarmoniaColors.textMuted,
-                      size: 20,
+                    const SizedBox(width: 14),
+                    IconButton(
+                      tooltip: 'Ulangi',
+                      onPressed: null,
+                      icon: const Icon(
+                        Icons.repeat_rounded,
+                        color: HarmoniaColors.textMuted,
+                        size: 20,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              const Text(
-                'Mesin audio asli menyusul di M3',
-                style: TextStyle(
+              const SizedBox(height: 14),
+              Text(
+                playback.queue.length > 1
+                    ? '${playback.index + 1} dari ${playback.queue.length} lagu'
+                    : 'Mesin audio asli menyusul di M3',
+                style: const TextStyle(
                   fontSize: 11,
                   letterSpacing: 0.4,
                   color: HarmoniaColors.textMuted,
@@ -254,35 +282,56 @@ class _PlayButton extends StatelessWidget {
 }
 
 class _Scrubber extends StatelessWidget {
-  const _Scrubber();
+  const _Scrubber({required this.position, required this.duration});
+
+  final Duration position;
+  final Duration duration;
+
+  String get _positionLabel => _label(position);
+
+  String get _durationLabel =>
+      duration == Duration.zero ? '--:--' : _label(duration);
+
+  static String _label(Duration value) {
+    final int minutes = value.inMinutes;
+    final String seconds = (value.inSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final double rawProgress = duration.inMilliseconds == 0
+        ? 0
+        : position.inMilliseconds / duration.inMilliseconds;
+    final double progress = rawProgress.clamp(0.0, 1.0).toDouble();
+
     return Column(
       children: <Widget>[
         ClipRRect(
           borderRadius: BorderRadius.circular(2),
-          child: const LinearProgressIndicator(
-            value: 0,
+          child: LinearProgressIndicator(
+            value: progress,
             minHeight: 3,
-            backgroundColor: Color(0xFF2A2731),
-            valueColor: AlwaysStoppedAnimation<Color>(HarmoniaColors.accent),
+            backgroundColor: const Color(0xFF2A2731),
+            valueColor: const AlwaysStoppedAnimation<Color>(
+              HarmoniaColors.accent,
+            ),
           ),
         ),
         const SizedBox(height: 8),
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
             Text(
-              '0:00',
-              style: TextStyle(
+              _positionLabel,
+              style: const TextStyle(
                 fontSize: 11,
                 color: HarmoniaColors.textMuted,
               ),
             ),
             Text(
-              '--:--',
-              style: TextStyle(
+              _durationLabel,
+              style: const TextStyle(
                 fontSize: 11,
                 color: HarmoniaColors.textMuted,
               ),

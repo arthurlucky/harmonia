@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harmonia/app/app.dart';
 import 'package:harmonia/data/db/local_store.dart';
 import 'package:harmonia/data/db/store_provider.dart';
+import 'package:harmonia/data/models/media.dart';
 import 'package:harmonia/data/models/playlist.dart';
 import 'package:harmonia/data/models/song.dart';
+import 'package:harmonia/data/repositories/music_repository.dart';
 
 const Timeout _shortTimeout = Timeout(Duration(seconds: 45));
 
@@ -15,6 +17,55 @@ const Song _testSong = Song(
   artist: 'Test Artist',
   duration: Duration(minutes: 3),
 );
+
+const Song _secondSong = Song(
+  id: 'second-song',
+  title: 'Second Song',
+  artist: 'Test Artist',
+  duration: Duration(minutes: 4),
+);
+
+/// Deterministic stand-in for the network catalogue.
+class _FakeMusicRepository implements MusicRepository {
+  const _FakeMusicRepository();
+
+  static const List<Song> _songs = <Song>[_testSong, _secondSong];
+
+  @override
+  Future<List<MediaShelf>> home() async {
+    return const <MediaShelf>[MediaShelf(title: 'Quick picks', songs: _songs)];
+  }
+
+  @override
+  Future<List<MediaShelf>> search(String query, MediaKind filter) async {
+    if (filter == MediaKind.song) {
+      return const <MediaShelf>[MediaShelf(title: 'Lagu', songs: _songs)];
+    }
+    return const <MediaShelf>[
+      MediaShelf(
+        title: 'Rekomendasi album',
+        cards: <MediaCard>[
+          MediaCard(
+            id: 'MPREb_test',
+            title: 'Test Album',
+            kind: MediaKind.album,
+            subtitle: 'Test Artist',
+          ),
+        ],
+      ),
+    ];
+  }
+
+  @override
+  Future<BrowsePageData> browse(String browseId) async {
+    return const BrowsePageData(
+      id: 'MPREb_test',
+      title: 'Test Album',
+      subtitle: 'Test Artist · 2026',
+      tracks: _songs,
+    );
+  }
+}
 
 void main() {
   group('widget shell', () {
@@ -31,7 +82,12 @@ void main() {
     Future<void> pumpApp(WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [localStoreProvider.overrideWith((ref) => store)],
+          overrides: [
+            localStoreProvider.overrideWith((ref) => store),
+            musicRepositoryProvider.overrideWith(
+              (ref) => const _FakeMusicRepository(),
+            ),
+          ],
           child: const HarmoniaApp(),
         ),
       );
@@ -53,19 +109,61 @@ void main() {
     );
 
     testWidgets(
-      'playing a demo track reveals the mini player',
+      'playing a catalogue track reveals the mini player',
       (WidgetTester tester) async {
         await pumpApp(tester);
 
         expect(find.byIcon(Icons.close_rounded), findsNothing);
 
-        await tester.tap(find.text('Golden Hour'));
+        await tester.tap(find.text('Test Song'));
         await tester.pumpAndSettle();
 
-        // The track appears in the mini player as well as in the demo list.
-        expect(find.text('Golden Hour'), findsWidgets);
+        expect(find.text('Test Song'), findsWidgets);
         expect(find.byIcon(Icons.close_rounded), findsOneWidget);
         expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      },
+      timeout: _shortTimeout,
+    );
+
+    testWidgets(
+      'searching shows live results after the debounce',
+      (WidgetTester tester) async {
+        await pumpApp(tester);
+
+        await tester.tap(find.text('Cari'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), 'test');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Test Song'), findsWidgets);
+        expect(find.text('Second Song'), findsWidgets);
+      },
+      timeout: _shortTimeout,
+    );
+
+    testWidgets(
+      'opening an album from search shows its tracks',
+      (WidgetTester tester) async {
+        await pumpApp(tester);
+
+        await tester.tap(find.text('Cari'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), 'test');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Album'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Test Album'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Putar semua'), findsOneWidget);
+        expect(find.text('Test Artist · 2026'), findsOneWidget);
+        expect(find.text('Second Song'), findsWidgets);
       },
       timeout: _shortTimeout,
     );

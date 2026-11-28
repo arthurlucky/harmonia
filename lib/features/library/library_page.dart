@@ -62,7 +62,15 @@ class LibraryPage extends ConsumerWidget {
               ],
             ),
           ),
-          SectionHeader(title: 'Liked songs · ${liked.length}'),
+          SectionHeader(
+            title: 'Liked songs · ${liked.length}',
+            actionLabel: liked.isEmpty ? null : 'Putar',
+            onAction: liked.isEmpty
+                ? null
+                : () => ref
+                      .read(playbackControllerProvider.notifier)
+                      .playAll(liked),
+          ),
           if (liked.isEmpty)
             const EmptyState(
               compact: true,
@@ -75,8 +83,9 @@ class LibraryPage extends ConsumerWidget {
               SongTile(
                 song: song,
                 isCurrent: playback.song?.id == song.id,
-                onTap: () =>
-                    ref.read(playbackControllerProvider.notifier).play(song),
+                onTap: () => ref
+                    .read(playbackControllerProvider.notifier)
+                    .playAll(liked, startIndex: liked.indexOf(song)),
                 trailing: IconButton(
                   tooltip: 'Hapus dari Liked',
                   onPressed: () => unawaited(
@@ -164,8 +173,9 @@ class LibraryPage extends ConsumerWidget {
               SongTile(
                 song: song,
                 isCurrent: playback.song?.id == song.id,
-                onTap: () =>
-                    ref.read(playbackControllerProvider.notifier).play(song),
+                onTap: () => ref
+                    .read(playbackControllerProvider.notifier)
+                    .playAll(recent, startIndex: recent.indexOf(song)),
               ),
         ],
       ),

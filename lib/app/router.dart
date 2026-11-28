@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/browse/browse_page.dart';
 import '../features/home/home_page.dart';
 import '../features/library/library_page.dart';
 import '../features/player/now_playing_page.dart';
@@ -56,6 +57,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/browse/:id',
+        name: 'browse',
+        builder: (BuildContext context, GoRouterState state) =>
+            BrowsePage(browseId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: '/now-playing',

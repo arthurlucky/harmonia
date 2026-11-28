@@ -2,10 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../data/models/media.dart';
+import '../../data/models/song.dart';
 import '../../data/repositories/library_repository.dart';
+import '../../data/repositories/music_repository.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/shelf_view.dart';
+import '../player/playback_controller.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key});
@@ -15,20 +21,42 @@ class SearchPage extends ConsumerStatefulWidget {
 }
 
 class _SearchPageState extends ConsumerState<SearchPage> {
+  static const List<(MediaKind, String)> _filters = <(MediaKind, String)>[
+    (MediaKind.song, 'Lagu'),
+    (MediaKind.album, 'Album'),
+    (MediaKind.artist, 'Artis'),
+    (MediaKind.playlist, 'Playlist'),
+  ];
+
   final TextEditingController _controller = TextEditingController();
-  String _submitted = '';
+  Timer? _debounce;
+  String _query = '';
+  MediaKind _filter = MediaKind.song;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
+  void _onChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      setState(() => _query = value.trim());
+    });
+  }
+
   void _submit(String value) {
+    _debounce?.cancel();
     final String query = value.trim();
-    if (query.isEmpty) return;
+    if (query.isEmpty) {
+      setState(() => _query = '');
+      return;
+    }
     unawaited(ref.read(libraryRepositoryProvider).addSearchQuery(query));
-    setState(() => _submitted = query);
+    setState(() => _query = query);
   }
 
   void _useHistory(String query) {
@@ -62,6 +90,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             child: TextField(
               controller: _controller,
               textInputAction: TextInputAction.search,
+              onChanged: _onChanged,
               onSubmitted: _submit,
               style: const TextStyle(fontSize: 14.5),
               decoration: InputDecoration(
@@ -75,6 +104,20 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   color: HarmoniaColors.textMuted,
                   size: 21,
                 ),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Bersihkan',
+                        onPressed: () {
+                          _controller.clear();
+                          _submit('');
+                        },
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: HarmoniaColors.textMuted,
+                        ),
+                      ),
                 filled: true,
                 fillColor: HarmoniaColors.surfaceHigh,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -85,9 +128,39 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               ),
             ),
           ),
-          if (_submitted.isNotEmpty)
-            _PendingSearch(query: _submitted)
-          else ...<Widget>[
+          if (_query.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: Row(
+                children: <Widget>[
+                  for (final (MediaKind kind, String label) in _filters)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(label),
+                        selected: _filter == kind,
+                        onSelected: (bool selected) {
+                          if (!selected) return;
+                          setState(() => _filter = kind);
+                        },
+                        showCheckmark: false,
+                        backgroundColor: HarmoniaColors.surfaceHigh,
+                        selectedColor: HarmoniaColors.accent,
+                        side: BorderSide.none,
+                        labelStyle: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: _filter == kind
+                              ? HarmoniaColors.ink
+                              : Colors.white,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (_query.isEmpty) ...<Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 12, 8),
               child: Row(
@@ -118,10 +191,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               const EmptyState(
                 compact: true,
                 icon: Icons.search_off_rounded,
-                title: 'Belum ada pencarian',
+                title: 'Mulai mencari',
                 message:
-                    'Katalog YouTube Music tersambung di M2. Sementara ini '
-                    'pencarian hanya disimpan sebagai riwayat lokal.',
+                    'Cari lagu, album, artis, atau playlist dari katalog '
+                    'YouTube Music.',
               )
             else
               Padding(
@@ -149,31 +222,113 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   ],
                 ),
               ),
-          ],
+          ] else
+            _SearchResults(
+              request: SearchRequest(query: _query, filter: _filter),
+            ),
         ],
       ),
     );
   }
 }
 
-class _PendingSearch extends StatelessWidget {
-  const _PendingSearch({required this.query});
+class _SearchResults extends ConsumerWidget {
+  const _SearchResults({required this.request});
 
-  final String query;
+  final SearchRequest request;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<List<MediaShelf>> results = ref.watch(
+      searchProvider(request),
+    );
+    final String? currentSongId = ref
+        .watch(playbackControllerProvider)
+        .song
+        ?.id;
+
+    return results.when(
+      loading: () => const _SearchSkeleton(),
+      error: (Object error, StackTrace stackTrace) => Column(
+        children: <Widget>[
+          EmptyState(
+            icon: Icons.cloud_off_rounded,
+            title: 'Pencarian gagal',
+            message: '$error',
+          ),
+          TextButton.icon(
+            onPressed: () => ref.invalidate(searchProvider(request)),
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Coba lagi'),
+          ),
+        ],
+      ),
+      data: (List<MediaShelf> shelves) {
+        if (shelves.isEmpty) {
+          return EmptyState(
+            icon: Icons.search_off_rounded,
+            title: 'Tidak ada hasil',
+            message: 'Tidak ada hasil untuk “${request.query}”.',
+          );
+        }
+        return Column(
+          children: <Widget>[
+            for (final MediaShelf shelf in shelves)
+              ShelfView(
+                shelf: shelf,
+                gridCards: true,
+                maxSongs: 20,
+                currentSongId: currentSongId,
+                onPlay: (List<Song> songs, int index) => ref
+                    .read(playbackControllerProvider.notifier)
+                    .playAll(songs, startIndex: index),
+                onOpen: (MediaCard card) =>
+                    context.push('/browse/${card.id}'),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SearchSkeleton extends StatelessWidget {
+  const _SearchSkeleton();
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const SizedBox(height: 8),
-        EmptyState(
-          icon: Icons.cloud_queue_rounded,
-          title: '“$query”',
-          message:
-              'Mesin pencari YouTube Music belum tersambung. Hasil asli akan '
-              'muncul di milestone M2.',
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 22, 20, 12),
+          child: _Bar(width: 100, height: 16),
         ),
+        for (int i = 0; i < 5; i++)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: _Bar(width: double.infinity, height: 44),
+          ),
       ],
+    );
+  }
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: HarmoniaColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(6),
+      ),
     );
   }
 }

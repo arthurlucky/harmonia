@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../core/constants.dart';
-import '../../core/demo_data.dart';
+import '../../core/format.dart';
 import '../../data/repositories/library_repository.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -59,8 +59,11 @@ class SettingsPage extends ConsumerWidget {
           const _SectionLabel('Tentang'),
           const _InfoTile(label: 'Aplikasi', value: AppInfo.name),
           _InfoTile(label: 'Versi', value: buildLabel()),
-          const _InfoTile(label: 'Katalog musik', value: 'Menyusul di M2'),
-          const _InfoTile(label: 'Mesin audio', value: 'Menyusul di M3'),
+          const _InfoTile(
+            label: 'Katalog musik',
+            value: 'YouTube Music (tidak resmi)',
+          ),
+          const _InfoTile(label: 'Mesin audio', value: 'Simulasi · M3'),
           const _InfoTile(label: 'Repository', value: AppInfo.repository),
           const Divider(height: 32),
           const _SectionLabel('Data lokal'),
