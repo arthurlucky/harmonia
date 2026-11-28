@@ -161,9 +161,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
 
-        await tester.ensureVisible(find.text('Album'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Album'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Album'));
+        await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
 
         await tester.ensureVisible(find.text('Test Album'));
