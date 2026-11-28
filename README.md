@@ -2,9 +2,9 @@
 
 A YouTube Music client for Android, built with Flutter.
 
-> **Status:** M1 — app shell. Three tabs, a working mini player (simulated
-> playback), local database for liked songs, playlists and history. The real
-> YouTube Music catalogue lands in M2 and real audio in M3.
+> **Status:** M3 — the catalogue is live and audio is real. Search, the home
+> feed, album/artist/playlist pages and background playback with notification
+> controls all work against YouTube Music.
 
 ## Downloads
 
@@ -16,16 +16,36 @@ install right away:
 3. Install `harmonia-*-arm64-v8a.apk` on a modern Android phone
    (use `armeabi-v7a` for older 32-bit devices, `x86_64` for emulators).
 
-Tags matching `v*` also publish a GitHub Release with the same APKs attached.
+Tags matching `v*` also publish a GitHub Release with the same APKs attached —
+[latest release](https://github.com/arthurlucky/harmonia/releases/latest).
 
 ## What works today
 
 - Persistent shell with Home / Cari / Library tabs (`go_router`
   `StatefulShellRoute`).
-- Mini player + full now-playing screen, driven by Riverpod state.
+- **Live YouTube Music catalogue** (unofficial InnerTube `WEB_REMIX` client):
+  - home feed with “Quick picks” and playlist carousels,
+  - search filtered by song / album / artist / playlist, debounced 350 ms,
+  - album, artist and playlist pages with track lists and “related” shelves.
+- **Real playback** (`just_audio` + `audio_service` + `audio_session`):
+  - queue, play/pause, next/previous, seek, shuffle and off/all/one repeat,
+  - background playback with a media notification, lock-screen controls and
+    headset buttons,
+  - stream URLs resolved on demand and cached until they expire.
 - Local storage (sembast, reactive): liked songs, play history, local
   playlists, search history.
 - Material 3 dark theme with a custom gold/violet palette.
+
+## Known limitations
+
+- YouTube Music serves anonymous sessions inconsistently. Some tracks are
+  region-restricted or unplayable without an account; the player surfaces the
+  reason instead of failing silently.
+- Stream URLs expire after a few hours. Harmonia re-resolves a track when it is
+  (re)started, so long paused queues are fine, but an already-loaded URL that
+  expires mid-playback will need a manual replay.
+- Only progressive audio (`itag` 140/251 style) is used — no high-bitrate
+  premium streams, since no account is involved.
 
 ## Build locally
 
@@ -42,31 +62,41 @@ Requires Flutter 3.41.9 (Dart 3.11) and JDK 17.
 
 ```
 lib/
-├── main.dart              app entry, database bootstrap
+├── main.dart              app entry: audio service, database
 ├── app/                   app widget, router, shell, theme
-├── core/                  constants, demo data, helpers
+├── core/                  constants, formatting, JSON cache
 ├── data/
 │   ├── db/                sembast store + provider
-│   ├── models/            Song, PlaylistSummary
-│   └── repositories/      LibraryRepository + stream providers
+│   ├── models/            Song, MediaCard/MediaShelf, PlaylistSummary
+│   ├── repositories/      LibraryRepository, MusicRepository + providers
+│   └── sources/           InnerTube client/parser, stream resolver
 ├── features/
-│   ├── home/              greeting, liked hero, demo tracks, history
-│   ├── search/            search field + local search history
+│   ├── home/              greeting, liked hero, live shelves, history
+│   ├── search/            filters, debounce, live results
+│   ├── browse/            album / artist / playlist page
 │   ├── library/           liked songs, playlists, history
-│   ├── player/            playback state, mini player, now playing
+│   ├── player/            audio handler, mini player, now playing
 │   └── settings/          about, data cleanup, legal notice
-└── shared/widgets/        Artwork, SongTile, EmptyState, SectionHeader
+└── shared/widgets/        Artwork, SongTile, MediaCardTile, ShelfView, …
 ```
+
+## Tests
+
+`flutter test` covers the app shell, a real search → album → play flow (with a
+fake music repository and a fake audio engine) and the local store. The
+InnerTube parser is tested against trimmed, real YouTube Music responses in
+`test/fixtures/`, so layout regressions are caught without touching the
+network.
 
 ## Roadmap
 
 | Milestone | Scope |
 |---|---|
 | M0 | Repo, CI, first APK artifact ✅ |
-| **M1** | App shell, routing, Riverpod, local store ✅ |
-| M2 | YouTube Music data (search, browse, album, artist, playlist) |
-| M3 | Playback: `just_audio` + `audio_service` |
-| M4 | UI polish: home shelves, now playing, library |
+| M1 | App shell, routing, Riverpod, local store ✅ |
+| M2 | YouTube Music data (search, browse, album, artist, playlist) ✅ |
+| M3 | Playback: `just_audio` + `audio_service` ✅ |
+| M4 | Offline downloads, queue screen, UI polish |
 | M5 | Release signing, `v1.0.0` |
 
 ## Legal
