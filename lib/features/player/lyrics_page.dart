@@ -106,7 +106,7 @@ class LyricsPage extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  error: (_, __) => Center(
+                  error: (_, _) => Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[

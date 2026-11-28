@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/json_cache.dart';
@@ -146,5 +144,5 @@ final lyricsProvider =
     FutureProvider.family<Lyrics?, Song>((ref, song) async {
   final LyricsRepository repo =
       await ref.watch(lyricsRepositoryProvider.future);
-  return repo.fetch(song as Song);
+  return repo.fetch(song);
 });
