@@ -76,7 +76,7 @@ class SplashPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 48),
-                _StatusChip(label: 'M0 · build pipeline'),
+                const _StatusChip(label: 'M0 · build pipeline'),
               ],
             ),
           ),
