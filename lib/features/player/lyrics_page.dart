@@ -50,7 +50,15 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
           if (l == null || l.isEmpty) {
             return _buildEmpty();
           }
-          return _buildLyrics(l, playback, settings);
+          return playback.when(
+            data: (PlaybackState state) => settings.when(
+              data: (AppSettings s) => _buildLyrics(l, state, s),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (Object _, StackTrace __) => _buildError(),
+            ),
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (Object _, StackTrace __) => _buildError(),
+          );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object _, StackTrace __) => _buildError(),
@@ -93,84 +101,74 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
 
   Widget _buildLyrics(
     Lyrics lyrics,
-    AsyncValue<PlaybackState> playback,
-    AsyncValue<AppSettings> settings,
+    PlaybackState playback,
+    AppSettings settings,
   ) {
-    final int offset = settings.maybeWhen(
-      data: (AppSettings s) => s.lyricsOffsetMs,
-      orElse: () => 0,
-    );
+    final int offset = settings.lyricsOffsetMs;
+    final Duration position = playback.position;
+    final Duration maxDuration = playback.duration ?? Duration.zero;
+    final Duration clamped = position.inMilliseconds > maxDuration.inMilliseconds
+        ? maxDuration
+        : position;
+    final Duration adjusted = clamped + Duration(milliseconds: offset);
+    final int currentIndex = lyrics.indexAt(adjusted);
 
-    return playback.when(
-      data: (PlaybackState state) {
-        final Duration position = state.position;
-        final Duration maxDuration = state.duration ?? Duration.zero;
-        final Duration clamped = position.inMilliseconds > maxDuration.inMilliseconds
-            ? maxDuration
-            : position;
-        final Duration adjusted = clamped + Duration(milliseconds: offset);
-        final int currentIndex = lyrics.indexAt(adjusted);
+    return Stack(
+      children: <Widget>[
+        ListView.builder(
+          controller: _scrollController,
+          itemExtent: 72,
+          itemCount: lyrics.lines.length,
+          itemBuilder: (BuildContext context, int i) {
+            final LyricLine line = lyrics.lines[i];
+            final bool isActive = i == currentIndex;
+            final bool isNext = i == currentIndex + 1;
 
-        return Stack(
-          children: <Widget>[
-            ListView.builder(
-              controller: _scrollController,
-              itemExtent: 72,
-              itemCount: lyrics.lines.length,
-              itemBuilder: (BuildContext context, int i) {
-                final LyricLine line = lyrics.lines[i];
-                final bool isActive = i == currentIndex;
-                final bool isNext = i == currentIndex + 1;
-
-                return GestureDetector(
-                  onTap: () {
-                    ref.read(playbackControllerProvider.notifier).seek(line.start);
-                    Navigator.pop(context);
-                  },
-                  child: Container(
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: isActive
-                        ? _buildActiveWord(line, adjusted)
-                        : Text(
-                            line.text,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 18,
-                              color: isNext ? Colors.white54 : Colors.white38,
-                              height: 1.4,
-                            ),
-                          ),
-                  ),
-                );
+            return GestureDetector(
+              onTap: () {
+                ref.read(playbackControllerProvider.notifier).seek(line.start);
+                Navigator.pop(context);
               },
-            ),
-            if (lyrics.lines.isNotEmpty)
-              Positioned(
-                bottom: 24,
-                left: 0,
-                right: 0,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    _buildOffsetButton(context, -500),
-                    const SizedBox(width: 24),
-                    Text(
-                      _sourceLabel(lyrics.source),
-                      style: const TextStyle(fontSize: 12, color: Colors.white54),
-                    ),
-                    const SizedBox(width: 24),
-                    _buildOffsetButton(context, 500),
-                  ],
-                ),
+              child: Container(
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: isActive
+                    ? _buildActiveWord(line, adjusted)
+                    : Text(
+                        line.text,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: isNext ? Colors.white54 : Colors.white38,
+                          height: 1.4,
+                        ),
+                      ),
               ),
-          ],
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (Object _, StackTrace __) => _buildError(),
+            );
+          },
+        ),
+        if (lyrics.lines.isNotEmpty)
+          Positioned(
+            bottom: 24,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                _buildOffsetButton(context, -500),
+                const SizedBox(width: 24),
+                Text(
+                  _sourceLabel(lyrics.source),
+                  style: const TextStyle(fontSize: 12, color: Colors.white54),
+                ),
+                const SizedBox(width: 24),
+                _buildOffsetButton(context, 500),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
