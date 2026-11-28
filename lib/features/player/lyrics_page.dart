@@ -37,7 +37,7 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
   Widget build(BuildContext context) {
     final lyrics = ref.watch(lyricsProvider(widget.song));
     final playback = ref.watch(playbackControllerProvider);
-    final playback = ref.watch(playbackControllerProvider);
+    final settings = ref.watch(appSettingsProvider);
 
     return Scaffold(
       appBar: AppBar(
