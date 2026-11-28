@@ -68,7 +68,7 @@ class LyricsClient {
         final int score = LyricsMatch.scoreCandidate(
           targetTitle: song.title,
           targetArtist: song.artist,
-          targetDuration: Duration(milliseconds: song.durationMs),
+          targetDuration: song.duration,
           candidateTitle: title,
           candidateArtist: artist,
           candidateDurationMs: durationMs,
@@ -86,7 +86,7 @@ class LyricsClient {
       final String matchArtist = bestMatch['artist']?.toString() ?? song.artist;
       final String matchAlbum = bestMatch['album']?.toString() ?? '';
       final int matchDurationMs =
-          (bestMatch['durationMs'] as num?)?.toInt() ?? song.durationMs;
+          (bestMatch['durationMs'] as num?)?.toInt() ?? song.duration.inMilliseconds;
 
       // Fetch lyrics
       final Uri lyricsUri = Uri.parse('$host/v1/lyrics/get').replace(
@@ -123,7 +123,7 @@ class LyricsClient {
         queryParameters: <String, String>{
           'track_name': song.title,
           'artist_name': song.artist,
-          'duration': '${song.durationMs ~/ 1000}',
+          'duration': '${song.duration.inMilliseconds ~/ 1000}',
         },
       );
 

@@ -60,10 +60,10 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
   Widget _buildEmpty() => Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
+          children: const <Widget>[
             Icon(Icons.music_note_outlined, size: 64, color: Colors.white54),
-            const SizedBox(height: 16),
-            const Text(
+            SizedBox(height: 16),
+            Text(
               'Lirik tidak ditemukan',
               style: TextStyle(fontSize: 18, color: Colors.white70),
             ),
@@ -96,17 +96,18 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
     AsyncValue<AppSettings> settings,
   ) {
     final int offset = settings.maybeWhen(
-      data: (s) => s.lyricsOffsetMs,
+      data: (AppSettings s) => s.lyricsOffsetMs,
       orElse: () => 0,
     );
 
     return playback.when(
       data: (PlaybackState state) {
-        final Duration position = state.position.clamp(
-          Duration.zero,
-          state.duration ?? Duration.zero,
-        );
-        final Duration adjusted = position + Duration(milliseconds: offset);
+        final Duration position = state.position;
+        final Duration maxDuration = state.duration ?? Duration.zero;
+        final Duration clamped = position.inMilliseconds > maxDuration.inMilliseconds
+            ? maxDuration
+            : position;
+        final Duration adjusted = clamped + Duration(milliseconds: offset);
         final int currentIndex = lyrics.indexAt(adjusted);
 
         return Stack(
@@ -218,16 +219,13 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
 
   Widget _buildOffsetButton(BuildContext context, int deltaMs) {
     return GestureDetector(
-      onTap: () {
-        ref.read(settingsRepositoryProvider).then(
-          (repo) async {
-            final settings = await repo.readSettings();
-            await repo.saveSettings(
-              settings.copyWith(
-                lyricsOffsetMs: settings.lyricsOffsetMs + deltaMs,
-              ),
-            );
-          },
+      onTap: () async {
+        final repo = ref.read(settingsRepositoryProvider);
+        final settings = await repo.readSettings();
+        await repo.saveSettings(
+          settings.copyWith(
+            lyricsOffsetMs: settings.lyricsOffsetMs + deltaMs,
+          ),
         );
       },
       child: Container(

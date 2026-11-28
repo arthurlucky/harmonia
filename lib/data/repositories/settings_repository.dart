@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/local_store.dart';
+import '../db/store_provider.dart';
 import '../models/app_settings.dart';
 
 /// Loads and persists user preferences.

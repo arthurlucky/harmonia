@@ -1,0 +1,22 @@
+{
+  "type": "syllable",
+  "metadata": {
+    "title": "Hati-Hati di Jalan",
+    "artist": "Tulus",
+    "album": "Gajah",
+    "duration": "4:02",
+    "language": "id"
+  },
+  "lyrics": [
+    {"time": 2000, "duration": 500, "text": "Hati", "isLineEnding": 0, "element": {"key": "L1", "songPart": "", "singer": "v1"}},
+    {"time": 2500, "duration": 500, "text": "-", "isLineEnding": 0, "element": {"key": "L1", "songPart": "", "singer": "v1"}},
+    {"time": 3000, "duration": 500, "text": "hati", "isLineEnding": 0, "element": {"key": "L1", "songPart": "", "singer": "v1"}},
+    {"time": 3500, "duration": 500, "text": " ", "isLineEnding": 0, "element": {"key": "L1", "songPart": "", "singer": "v1"}},
+    {"time": 4000, "duration": 500, "text": "di", "isLineEnding": 0, "element": {"key": "L1", "songPart": "", "singer": "v1"}},
+    {"time": 4500, "duration": 600, "text": " jalan", "isLineEnding": 1, "element": {"key": "L1", "songPart": "", "singer": "v1"}},
+    {"time": 6000, "duration": 400, "text": "Jangan", "isLineEnding": 0, "element": {"key": "L2", "songPart": "", "singer": "v1"}},
+    {"time": 6400, "duration": 400, "text": " ", "isLineEnding": 0, "element": {"key": "L2", "songPart": "", "singer": "v1"}},
+    {"time": 6800, "duration": 400, "text": "cepat", "isLineEnding": 0, "element": {"key": "L2", "songPart": "", "singer": "v1"}},
+    {"time": 7200, "duration": 500, "text": "-cepat", "isLineEnding": 1, "element": {"key": "L2", "songPart": "", "singer": "v1"}}
+  ]
+}

@@ -45,11 +45,12 @@ class AudioCache {
     if (await isCached(videoId)) {
       return AudioSource.uri(Uri.file(file.path));
     }
+    // ignore: avoid_as
     return LockCachingAudioSource(
       streamUri,
       cacheFile: file,
       headers: headers,
-    );
+    ) as AudioSource;
   }
 
   /// Deletes cached files for a video ID.
