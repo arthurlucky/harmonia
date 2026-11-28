@@ -1,0 +1,21 @@
+# Analyzer configuration for Harmonia.
+# https://dart.dev/guides/language/analysis-options
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+
+linter:
+  rules:
+    - prefer_single_quotes
+    - always_declare_return_types
+    - avoid_print
+    - unawaited_futures
+    - prefer_const_constructors
+    - prefer_const_declarations
+    - directives_ordering
+    - sort_child_properties_last
