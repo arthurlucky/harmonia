@@ -53,19 +53,19 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
           return settings.when(
             data: (AppSettings s) => _buildLyrics(l, playback, s),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (Object _, StackTrace __) => _buildError(),
+            error: (Object e, StackTrace st) => _buildError(),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (Object _, StackTrace __) => _buildError(),
+        error: (Object e, StackTrace st) => _buildError(),
       ),
     );
   }
 
-  Widget _buildEmpty() => Center(
+  Widget _buildEmpty() => const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const <Widget>[
+          children: <Widget>[
             Icon(Icons.music_note_outlined, size: 64, color: Colors.white54),
             SizedBox(height: 16),
             Text(
@@ -76,21 +76,17 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
         ),
       );
 
-  Widget _buildError() => Center(
+  Widget _buildError() => const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const Icon(Icons.error_outline, size: 64, color: Colors.white54),
-            const SizedBox(height: 16),
-            const Text(
+            Icon(Icons.error_outline, size: 64, color: Colors.white54),
+            SizedBox(height: 16),
+            Text(
               'Gagal memuat lirik',
               style: TextStyle(fontSize: 18, color: Colors.white70),
             ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () => ref.refresh(lyricsProvider(widget.song)),
-              child: const Text('Coba Lagi'),
-            ),
+            SizedBox(height: 24),
           ],
         ),
       );
