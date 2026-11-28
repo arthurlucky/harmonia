@@ -5,14 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'data/db/local_store.dart';
 import 'data/db/store_provider.dart';
+import 'data/sources/audio_cache.dart';
 import 'features/player/audio_handler.dart';
 import 'features/player/playback_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  final AudioCache cache = await AudioCache.open();
+  await cache.sweepPartials();
+  await cache.enforceQuota();
+
   final HarmoniaAudioHandler handler = await AudioService.init(
-    builder: HarmoniaAudioHandler.new,
+    builder: () => HarmoniaAudioHandler(cache: cache),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.arthurlucky.harmonia.playback',
       androidNotificationChannelName: 'Harmonia playback',

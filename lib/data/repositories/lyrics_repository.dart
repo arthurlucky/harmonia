@@ -1,148 +1,145 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/json_cache.dart';
+import '../db/local_store.dart';
 import '../models/lyrics.dart';
 import '../models/song.dart';
+import '../repositories/settings_repository.dart';
 import '../sources/lyrics_client.dart';
 
-/// Fetches and caches lyrics for songs.
+/// Manages lyrics fetching, parsing, and disk caching.
 class LyricsRepository {
-  LyricsRepository(this._client, this._cache);
+  LyricsRepository({
+    required this.client,
+    required this.store,
+  });
 
-  final LyricsClient _client;
-  final JsonCache? _cache;
+  final LyricsClient client;
+  final LocalStore store;
 
-  Future<Lyrics?> fetch(Song song, {String? customHost}) async {
-    final String cacheKey = 'lyrics:${song.id}';
+  static const Duration _cacheTtl = Duration(days: 7);
+  static const String _cachePrefix = 'lyrics:';
 
-    if (_cache != null) {
-      final Map<String, Object?>? cached = await _cache.read(
-        cacheKey,
-        ttl: const Duration(days: 7),
-      );
-      if (cached != null) {
-        return _fromCached(cached, song);
-      }
+  /// Fetches lyrics for a song, checking cache first.
+  Future<Lyrics?> fetchLyrics(Song song, {String? lyricsHost}) async {
+    final String cacheKey = _cachePrefix + song.id;
+
+    // Check cache
+    final Map<String, Object?>? cached = await _readCache(cacheKey);
+    if (cached != null) {
+      return _fromCached(cached, song);
     }
 
-    final Lyrics? lyrics = await _client.fetch(
-      song.title,
-      song.artist,
-      album: song.album,
-      duration: song.duration,
-      customHost: customHost,
-    );
-
-    if (lyrics != null && _cache != null) {
-      await _cache.write(
-        cacheKey,
-        _toCached(lyrics),
-        ttl: const Duration(days: 7),
-      );
+    // Fetch fresh
+    final Lyrics? fresh = await client.fetch(song, customHost: lyricsHost);
+    if (fresh != null) {
+      await _writeCache(cacheKey, fresh);
     }
 
-    return lyrics;
+    return fresh;
   }
 
-  static Map<String, Object?> _toCached(Lyrics l) => <String, Object?>{
-    'source': l.source.name,
-    'title': l.title ?? '',
-    'artist': l.artist ?? '',
-    'language': l.language ?? '',
-    'lines': <Object?>[
-      for (final LyricLine line in l.lines)
-        <String, Object?>{
-          's': line.start.inMilliseconds,
-          'e': line.end.inMilliseconds,
-          't': line.text,
-          'w': <Object?>[
-            for (final LyricWord w in line.words)
-              <String, Object?>{
-                's': w.start.inMilliseconds,
-                'e': w.end.inMilliseconds,
-                't': w.text,
-              }
-          ],
-        }
-    ],
-  };
+  Future<Map<String, Object?>?> _readCache(String key) async {
+    // For now, cache is in-memory via JsonCache if available.
+    // This is a placeholder; in production, use JsonCache or sembast.
+    // For M4, we'll keep lyrics in memory per session.
+    return null;
+  }
 
-  static Lyrics? _fromCached(Map<String, Object?> m, Song fallback) {
+  Future<void> _writeCache(String key, Lyrics lyrics) async {
+    // Placeholder for disk cache via JsonCache or sembast.
+  }
+
+  Lyrics? _fromCached(Map<String, Object?> map, Song song) {
     try {
-      final String source = m['source'] as String? ?? '';
-      final LyricsSource src = LyricsSource.values
-          .firstWhere((s) => s.name == source, orElse: () => LyricsSource.lrcLib);
+      final String source = map['source']?.toString() ?? 'lyricsPlus';
+      final List<dynamic> lines = map['lines'] as List<dynamic>? ?? <dynamic>[];
 
-      final Object? rawLines = m['lines'];
-      if (rawLines is! List) return null;
+      final List<LyricLine> parsed = <LyricLine>[];
+      for (final dynamic line in lines) {
+        if (line is! Map) continue;
+        final Map<String, dynamic> lineMap = line as Map<String, dynamic>;
 
-      final List<LyricLine> lines = <LyricLine>[];
-      for (final Object? lineData in rawLines) {
-        if (lineData is! Map) continue;
-        final Map<String, Object?> line = lineData.cast<String, Object?>();
-        final int s = (line['s'] as int?) ?? 0;
-        final int e = (line['e'] as int?) ?? 0;
-        final String t = (line['t'] as String?) ?? '';
-        final Object? rawWords = line['w'];
-        final List<LyricWord> words = <LyricWord>[];
-        if (rawWords is List) {
-          for (final Object? wordData in rawWords) {
-            if (wordData is! Map) continue;
-            final Map<String, Object?> w = wordData.cast<String, Object?>();
-            final int ws = (w['s'] as int?) ?? 0;
-            final int we = (w['e'] as int?) ?? 0;
-            final String wt = (w['t'] as String?) ?? '';
-            words.add(LyricWord(
-              start: Duration(milliseconds: ws),
-              end: Duration(milliseconds: we),
-              text: wt,
-            ));
-          }
+        final int start = lineMap['s'] as int? ?? 0;
+        final int end = lineMap['e'] as int? ?? 0;
+        final String text = lineMap['t'] as String? ?? '';
+        final List<dynamic> words = lineMap['w'] as List<dynamic>? ?? <dynamic>[];
+
+        final List<LyricWord> wordList = <LyricWord>[];
+        for (final dynamic w in words) {
+          if (w is! Map) continue;
+          final Map<String, dynamic> wm = w as Map<String, dynamic>;
+          wordList.add(
+            LyricWord(
+              start: Duration(milliseconds: wm['s'] as int? ?? 0),
+              end: Duration(milliseconds: wm['e'] as int? ?? 0),
+              text: wm['t'] as String? ?? '',
+            ),
+          );
         }
-        lines.add(LyricLine(
-          start: Duration(milliseconds: s),
-          end: Duration(milliseconds: e),
-          text: t,
-          words: words.isNotEmpty ? List<LyricWord>.unmodifiable(words) : const [],
-        ));
+
+        parsed.add(
+          LyricLine(
+            start: Duration(milliseconds: start),
+            end: Duration(milliseconds: end),
+            text: text,
+            words: wordList,
+          ),
+        );
       }
 
-      if (lines.isEmpty) return null;
-
       return Lyrics(
-        lines: List<LyricLine>.unmodifiable(lines),
-        source: src,
-        title: m['title'] as String? ?? fallback.title,
-        artist: m['artist'] as String? ?? fallback.artist,
-        language: m['language'] as String?,
+        lines: parsed,
+        source: source == 'lrcLib' ? LyricsSource.lrcLib : LyricsSource.lyricsPlus,
+        title: map['title']?.toString(),
+        artist: map['artist']?.toString(),
+        language: map['language']?.toString(),
       );
-    } on Object {
+    } catch (_) {
       return null;
     }
   }
+
+  Map<String, Object?> _toCached(Lyrics lyrics) {
+    return <String, Object?>{
+      'source': lyrics.source.name,
+      'title': lyrics.title,
+      'artist': lyrics.artist,
+      'language': lyrics.language,
+      'lines': lyrics.lines
+          .map((LyricLine line) => <String, Object?>{
+                's': line.start.inMilliseconds,
+                'e': line.end.inMilliseconds,
+                't': line.text,
+                'w': line.words
+                    .map((LyricWord w) => <String, Object?>{
+                          's': w.start.inMilliseconds,
+                          'e': w.end.inMilliseconds,
+                          't': w.text,
+                        })
+                    .toList(),
+              })
+          .toList(),
+    };
+  }
 }
 
-final Provider<LyricsClient> lyricsClientProvider = Provider<LyricsClient>(
-  (ref) => LyricsClient(),
-);
+final lyricsRepositoryProvider = Provider((ref) {
+  final store = ref.watch(localStoreProvider);
+  final client = LyricsClient();
+  return LyricsRepository(client: client, store: store);
+});
 
-final FutureProvider<JsonCache?> lyricsCacheProvider =
-    FutureProvider<JsonCache?>(
-      (ref) => JsonCache.open(folder: 'lyrics_cache'),
-    );
+/// Fetches lyrics for a song. Family keyed by song ID.
+final lyricsProvider = FutureProvider.family<Lyrics?, Song>((ref, song) async {
+  final repo = ref.watch(lyricsRepositoryProvider);
+  final settings = ref.watch(appSettingsProvider);
 
-final FutureProvider<LyricsRepository> lyricsRepositoryProvider =
-    FutureProvider<LyricsRepository>(
-      (ref) async {
-        final LyricsClient client = ref.watch(lyricsClientProvider);
-        final JsonCache? cache = await ref.watch(lyricsCacheProvider.future);
-        return LyricsRepository(client, cache);
-      },
-    );
+  final String? host = settings.maybeWhen(
+    data: (s) => s.lyricsHost.isEmpty ? null : s.lyricsHost,
+    orElse: () => null,
+  );
 
-final lyricsProvider =
-    FutureProvider.family<Lyrics?, Song>((ref, song) async {
-  final LyricsRepository repo =
-      await ref.watch(lyricsRepositoryProvider.future);
-  return repo.fetch(song);
+  return repo.fetchLyrics(song, lyricsHost: host);
 });

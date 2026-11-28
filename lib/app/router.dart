@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/models/song.dart';
 import '../features/browse/browse_page.dart';
 import '../features/home/home_page.dart';
 import '../features/library/library_page.dart';
@@ -80,8 +81,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/lyrics',
         name: 'lyrics',
-        builder: (BuildContext context, GoRouterState state) =>
-            const LyricsPage(),
+        builder: (BuildContext context, GoRouterState state) {
+          final Object? song = state.extra;
+          if (song == null) return const SizedBox.shrink();
+          return LyricsPage(song: song as Song);
+        },
       ),
     ],
   );

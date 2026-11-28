@@ -5,6 +5,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../data/models/song.dart';
+import '../../data/sources/audio_cache.dart';
 import '../../data/sources/stream_resolver.dart';
 import 'playback_engine.dart';
 
@@ -17,9 +18,13 @@ import 'playback_engine.dart';
 class HarmoniaAudioHandler extends audio.BaseAudioHandler
     with audio.QueueHandler, audio.SeekHandler
     implements PlaybackEngine {
-  HarmoniaAudioHandler({AudioPlayer? player, StreamResolver? resolver})
-    : _player = player ?? AudioPlayer(),
-      _resolver = resolver ?? StreamResolver() {
+  HarmoniaAudioHandler({
+    AudioPlayer? player,
+    StreamResolver? resolver,
+    AudioCache? cache,
+  })  : _player = player ?? AudioPlayer(),
+        _resolver = resolver ?? StreamResolver(),
+        _cache = cache {
     unawaited(_configureSession());
     _player.playerStateStream.listen(_onPlayerState);
     _player.positionStream.listen((Duration position) {
@@ -34,12 +39,14 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
 
   final AudioPlayer _player;
   final StreamResolver _resolver;
+  final AudioCache? _cache;
   final StreamController<PlaybackState> _changes =
       StreamController<PlaybackState>.broadcast();
 
   PlaybackState _state = const PlaybackState();
   int _loadToken = 0;
   bool _disposed = false;
+  String? _previousCachedVideoId;
 
   Duration get _buffered => _player.bufferedPosition;
 
@@ -224,7 +231,22 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     try {
       final Uri uri = await _resolver.resolve(song.id);
       if (token != _loadToken || _disposed) return;
-      await _player.setUrl(uri.toString());
+
+      // Clean up previous cached file if needed
+      if (_previousCachedVideoId != null && _cache != null) {
+        unawaited(_cache.deleteFor(_previousCachedVideoId!));
+      }
+      _previousCachedVideoId = song.id;
+
+      // Use cache if available
+      late final AudioSource source;
+      if (_cache != null) {
+        source = await _cache.sourceFor(song.id, uri);
+      } else {
+        source = AudioSource.uri(uri);
+      }
+
+      await _player.setAudioSource(source);
       if (token != _loadToken || _disposed) return;
       _emit(
         _state.copyWith(
