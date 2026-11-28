@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme.dart';
 import '../../core/constants.dart';
 import '../../core/format.dart';
+import '../../data/db/store_provider.dart';
 import '../../data/repositories/library_repository.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -43,6 +44,49 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
+  Future<void> _editLyricsHost(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, Object?> prefs,
+    String current,
+  ) async {
+    final TextEditingController controller =
+        TextEditingController(text: current);
+    final bool? confirm = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('Host LyricsPlus'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            hintText: 'https://lyricsplus.prjktla.my.id',
+            border: OutlineInputBorder(),
+          ),
+          maxLines: 1,
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await ref.read(localStoreProvider).writeSetting(
+        <String, Object?>{
+          ...prefs,
+          'lyricsHost': controller.text.trim(),
+        },
+      );
+    }
+    controller.dispose();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
@@ -56,6 +100,59 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: <Widget>[
+          const _SectionLabel('Pemutaran'),
+          StreamBuilder<Map<String, Object?>>(
+            stream: ref.watch(localStoreProvider).watchSettings(),
+            builder: (BuildContext context,
+                AsyncSnapshot<Map<String, Object?>> snapshot) {
+              final Map<String, Object?> prefs =
+                  snapshot.data ?? <String, Object?>{};
+              final bool deleteAfter =
+                  prefs['deleteAudioAfterPlay'] as bool? ?? true;
+              return CheckboxListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                title: const Text(
+                  'Hapus audio setelah pindah lagu',
+                  style: TextStyle(fontSize: 14.5),
+                ),
+                value: deleteAfter,
+                onChanged: (bool? v) => unawaited(
+                  ref.read(localStoreProvider).writeSetting(
+                    <String, Object?>{
+                      ...prefs,
+                      'deleteAudioAfterPlay': v ?? true
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+          const Divider(height: 32),
+          const _SectionLabel('Lirik'),
+          StreamBuilder<Map<String, Object?>>(
+            stream: ref.watch(localStoreProvider).watchSettings(),
+            builder: (BuildContext context,
+                AsyncSnapshot<Map<String, Object?>> snapshot) {
+              final Map<String, Object?> prefs =
+                  snapshot.data ?? <String, Object?>{};
+              final String host = prefs['lyricsHost'] as String? ?? '';
+              return ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                title: const Text(
+                  'Host LyricsPlus',
+                  style: TextStyle(fontSize: 14.5),
+                ),
+                subtitle: Text(
+                  host.isEmpty ? '(Bawaan)' : host,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                onTap: () => _editLyricsHost(context, ref, prefs, host),
+              );
+            },
+          ),
+          const Divider(height: 32),
           const _SectionLabel('Tentang'),
           const _InfoTile(label: 'Aplikasi', value: AppInfo.name),
           _InfoTile(label: 'Versi', value: buildLabel()),
@@ -63,7 +160,10 @@ class SettingsPage extends ConsumerWidget {
             label: 'Katalog musik',
             value: 'YouTube Music (tidak resmi)',
           ),
-          const _InfoTile(label: 'Mesin audio', value: 'Simulasi · M3'),
+          const _InfoTile(
+            label: 'Mesin audio',
+            value: 'just_audio + audio_service · M4',
+          ),
           const _InfoTile(label: 'Repository', value: AppInfo.repository),
           const Divider(height: 32),
           const _SectionLabel('Data lokal'),

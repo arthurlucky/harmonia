@@ -83,7 +83,7 @@ class NowPlayingPage extends ConsumerWidget {
                     ),
                     IconButton(
                       tooltip: 'Opsi lain',
-                      onPressed: () {},
+                      onPressed: () => _showQueueSheet(context, ref, playback),
                       icon: const Icon(Icons.more_horiz_rounded),
                     ),
                   ],
@@ -182,6 +182,16 @@ class NowPlayingPage extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
                     IconButton(
+                      tooltip: 'Lirik',
+                      onPressed: () => context.push('/lyrics'),
+                      icon: const Icon(
+                        Icons.subtitles_rounded,
+                        color: HarmoniaColors.textMuted,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton(
                       tooltip: playback.shuffle ? 'Matikan acak' : 'Acak',
                       onPressed: () => controller.setShuffle(!playback.shuffle),
                       icon: Icon(
@@ -279,9 +289,90 @@ class NowPlayingPage extends ConsumerWidget {
       ),
     );
   }
-}
 
-class _PlayButton extends StatelessWidget {
+  void _showQueueSheet(
+    BuildContext context,
+    WidgetRef ref,
+    PlaybackState playback,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: HarmoniaColors.surfaceHigh,
+      builder: (BuildContext context) {
+        final PlaybackController controller =
+            ref.read(playbackControllerProvider.notifier);
+        return Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Text(
+                'ANTRIAN (${playback.queue.length})',
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  letterSpacing: 1.8,
+                  color: HarmoniaColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: playback.queue.length,
+                itemBuilder: (BuildContext context, int index) {
+                  final song = playback.queue[index];
+                  final bool isCurrent = index == playback.index;
+                  return ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    title: Text(
+                      song.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isCurrent ? HarmoniaColors.accent : Colors.white,
+                        fontWeight:
+                            isCurrent ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                    subtitle: Text(
+                      song.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: HarmoniaColors.textMuted,
+                      ),
+                    ),
+                    leading: isCurrent
+                        ? const Icon(Icons.play_circle_filled_rounded,
+                            color: HarmoniaColors.accent, size: 20)
+                        : Text(
+                            '${index + 1}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: HarmoniaColors.textMuted,
+                            ),
+                          ),
+                    onTap: isCurrent
+                        ? null
+                        : () {
+                            controller.seek(Duration.zero);
+                            unawaited(
+                              controller._engine.skipToQueueItem(index),
+                            );
+                            Navigator.pop(context);
+                          },
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
   const _PlayButton({
     required this.isPlaying,
     required this.isLoading,

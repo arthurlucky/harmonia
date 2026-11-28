@@ -25,6 +25,8 @@ class LocalStore {
       StoreRef<int, Map<String, Object?>>('playlist_items');
   static final StoreRef<String, Map<String, Object?>> _search =
       StoreRef<String, Map<String, Object?>>('search_history');
+  static final StoreRef<String, Map<String, Object?>> _prefs =
+      StoreRef<String, Map<String, Object?>>('preferences');
 
   /// Opens (or creates) the database inside the app documents directory.
   static Future<LocalStore> open({String fileName = 'harmonia.db'}) async {
@@ -222,4 +224,22 @@ class LocalStore {
   }
 
   Future<void> clearSearchHistory() => _search.delete(_db);
+
+  // ------------------------------------------------------------- preferences
+
+  Stream<Map<String, Object?>> watchSettings() {
+    return _prefs.record('app').onSnapshot(_db).map((snapshot) {
+      if (snapshot == null) return <String, Object?>{};
+      return (snapshot.value).cast<String, Object?>();
+    });
+  }
+
+  Future<Map<String, Object?>> readSettings() async {
+    final snapshot = await _prefs.record('app').get(_db);
+    if (snapshot == null) return <String, Object?>{};
+    return (snapshot.cast<String, Object?>());
+  }
+
+  Future<void> writeSetting(Map<String, Object?> values) =>
+      _prefs.record('app').put(_db, values);
 }
