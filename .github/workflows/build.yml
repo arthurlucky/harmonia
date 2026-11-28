@@ -46,12 +46,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Install SQLite headers (for drift tests)
-        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
-
-      - name: Generate code
-        run: dart run build_runner build --delete-conflicting-outputs
-
       - name: Analyze
         run: flutter analyze
 

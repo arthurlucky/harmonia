@@ -23,23 +23,20 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached.
 - Persistent shell with Home / Cari / Library tabs (`go_router`
   `StatefulShellRoute`).
 - Mini player + full now-playing screen, driven by Riverpod state.
-- Local SQLite (drift) storage: liked songs, play history, local playlists,
-  search history.
+- Local storage (sembast, reactive): liked songs, play history, local
+  playlists, search history.
 - Material 3 dark theme with a custom gold/violet palette.
 
 ## Build locally
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
 flutter analyze
 flutter test
 flutter build apk --release --split-per-abi
 ```
 
-Requires Flutter 3.41.9 (Dart 3.11) and JDK 17. Generated drift code
-(`*.g.dart`) is intentionally not committed — CI generates it before every
-build.
+Requires Flutter 3.41.9 (Dart 3.11) and JDK 17.
 
 ## Project layout
 
@@ -49,7 +46,7 @@ lib/
 ├── app/                   app widget, router, shell, theme
 ├── core/                  constants, demo data, helpers
 ├── data/
-│   ├── db/                drift database + provider
+│   ├── db/                sembast store + provider
 │   ├── models/            Song, PlaylistSummary
 │   └── repositories/      LibraryRepository + stream providers
 ├── features/
@@ -66,7 +63,7 @@ lib/
 | Milestone | Scope |
 |---|---|
 | M0 | Repo, CI, first APK artifact ✅ |
-| **M1** | App shell, routing, Riverpod, drift database ✅ |
+| **M1** | App shell, routing, Riverpod, local store ✅ |
 | M2 | YouTube Music data (search, browse, album, artist, playlist) |
 | M3 | Playback: `just_audio` + `audio_service` |
 | M4 | UI polish: home shelves, now playing, library |

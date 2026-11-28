@@ -1,57 +1,57 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../db/app_database.dart';
-import '../db/database_provider.dart';
+import '../db/local_store.dart';
+import '../db/store_provider.dart';
 import '../models/playlist.dart';
 import '../models/song.dart';
 
-/// Thin, typed facade over [AppDatabase] for the UI layer.
+/// Thin, typed facade over [LocalStore] for the UI layer.
 class LibraryRepository {
-  const LibraryRepository(this._db);
+  const LibraryRepository(this._store);
 
-  final AppDatabase _db;
+  final LocalStore _store;
 
-  Stream<List<Song>> watchLikedSongs() => _db.watchLikedSongs();
+  Stream<List<Song>> watchLikedSongs() => _store.watchLikedSongs();
 
-  Stream<Set<String>> watchLikedIds() => _db.watchLikedIds();
+  Stream<Set<String>> watchLikedIds() => _store.watchLikedIds();
 
-  Future<bool> isLiked(String videoId) => _db.isLiked(videoId);
+  Future<bool> isLiked(String videoId) => _store.isLiked(videoId);
 
   Future<void> setLiked(Song song, {required bool liked}) =>
-      _db.setLiked(song, liked: liked);
+      _store.setLiked(song, liked: liked);
 
   Stream<List<Song>> watchRecentlyPlayed({int limit = 20}) =>
-      _db.watchRecentlyPlayed(limit: limit);
+      _store.watchRecentlyPlayed(limit: limit);
 
-  Future<void> recordPlay(Song song) => _db.recordPlay(song);
+  Future<void> recordPlay(Song song) => _store.recordPlay(song);
 
-  Future<void> clearHistory() => _db.clearHistory();
+  Future<void> clearHistory() => _store.clearHistory();
 
-  Stream<List<PlaylistSummary>> watchPlaylists() => _db.watchPlaylists();
+  Stream<List<PlaylistSummary>> watchPlaylists() => _store.watchPlaylists();
 
-  Future<int> createPlaylist(String name) => _db.createPlaylist(name);
+  Future<int> createPlaylist(String name) => _store.createPlaylist(name);
 
-  Future<void> deletePlaylist(int id) => _db.deletePlaylist(id);
+  Future<void> deletePlaylist(int id) => _store.deletePlaylist(id);
 
   Stream<List<Song>> watchPlaylistSongs(int playlistId) =>
-      _db.watchPlaylistSongs(playlistId);
+      _store.watchPlaylistSongs(playlistId);
 
   Future<void> addToPlaylist(int playlistId, Song song) =>
-      _db.addToPlaylist(playlistId, song);
+      _store.addToPlaylist(playlistId, song);
 
   Stream<List<String>> watchSearchHistory({int limit = 8}) =>
-      _db.watchSearchHistory(limit: limit);
+      _store.watchSearchHistory(limit: limit);
 
-  Future<void> addSearchQuery(String query) => _db.addSearchQuery(query);
+  Future<void> addSearchQuery(String query) => _store.addSearchQuery(query);
 
-  Future<void> removeSearchQuery(String query) => _db.removeSearchQuery(query);
+  Future<void> removeSearchQuery(String query) => _store.removeSearchQuery(query);
 
-  Future<void> clearSearchHistory() => _db.clearSearchHistory();
+  Future<void> clearSearchHistory() => _store.clearSearchHistory();
 }
 
 final Provider<LibraryRepository> libraryRepositoryProvider =
     Provider<LibraryRepository>(
-      (ref) => LibraryRepository(ref.watch(appDatabaseProvider)),
+      (ref) => LibraryRepository(ref.watch(localStoreProvider)),
     );
 
 // ---------------------------------------------------------------- streams

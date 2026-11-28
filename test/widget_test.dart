@@ -1,33 +1,34 @@
-import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harmonia/app/app.dart';
-import 'package:harmonia/data/db/app_database.dart';
-import 'package:harmonia/data/db/database_provider.dart';
+import 'package:harmonia/data/db/local_store.dart';
+import 'package:harmonia/data/db/store_provider.dart';
 
 void main() {
-  late AppDatabase database;
+  late LocalStore store;
 
-  setUp(() {
-    database = AppDatabase.forTesting(NativeDatabase.memory());
+  setUp(() async {
+    store = await LocalStore.memory();
   });
 
   tearDown(() async {
-    await database.close();
+    await store.close();
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWith((ref) => database)],
+        overrides: [localStoreProvider.overrideWith((ref) => store)],
         child: const HarmoniaApp(),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('boots into the shell with three tabs', (WidgetTester tester) async {
+  testWidgets('boots into the shell with three tabs', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester);
 
     expect(find.text('HARMONIA'), findsOneWidget);
@@ -64,12 +65,7 @@ void main() {
     await tester.tap(find.byTooltip('Simpan ke Liked'));
     await tester.pumpAndSettle();
 
-    final List<String> likedIds = await database
-        .watchLikedSongs()
-        .map((songs) => songs.map((song) => song.id).toList())
-        .first;
-
-    expect(likedIds, contains('demo-midnight-drive'));
+    expect(await store.isLiked('demo-midnight-drive'), isTrue);
     expect(find.byTooltip('Hapus dari Liked'), findsOneWidget);
   });
 }
