@@ -147,10 +147,14 @@ class LocalStore {
   }
 
   Future<void> deletePlaylist(int id) async {
-    await _playlistItems.delete(
-      _db,
-      filter: Filter.equals('playlistId', id),
-    );
+    final List<RecordSnapshot<int, Map<String, Object?>>> items =
+        await _playlistItems.find(
+          _db,
+          finder: Finder(filter: Filter.equals('playlistId', id)),
+        );
+    for (final RecordSnapshot<int, Map<String, Object?>> item in items) {
+      await _playlistItems.record(item.key).delete(_db);
+    }
     await _playlists.record(id).delete(_db);
   }
 
