@@ -103,6 +103,13 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
 
     return playback.when(
       data: (PlaybackState state) {
+        final Duration position = state.position;
+        final Duration maxDuration = state.duration ?? Duration.zero;
+        final Duration clamped = position.inMilliseconds > maxDuration.inMilliseconds
+            ? maxDuration
+            : position;
+        final Duration adjusted = clamped + Duration(milliseconds: offset);
+        final int currentIndex = lyrics.indexAt(adjusted);
 
         return Stack(
           children: <Widget>[
@@ -163,7 +170,7 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, __) => _buildError(),
+      error: (Object _, StackTrace __) => _buildError(),
     );
   }
 
