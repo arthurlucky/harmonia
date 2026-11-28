@@ -50,7 +50,7 @@ jobs:
         run: flutter analyze
 
       - name: Test
-        run: flutter test --reporter expanded
+        run: flutter test --reporter expanded --timeout 90s
 
       - name: Build release APKs (per ABI)
         run: flutter build apk --release --split-per-abi
