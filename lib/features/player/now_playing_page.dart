@@ -177,10 +177,10 @@ class NowPlayingPage extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    IconButton(
+                    const IconButton(
                       tooltip: 'Acak',
                       onPressed: null,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.shuffle_rounded,
                         color: HarmoniaColors.textMuted,
                         size: 20,
@@ -218,10 +218,10 @@ class NowPlayingPage extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    IconButton(
+                    const IconButton(
                       tooltip: 'Ulangi',
                       onPressed: null,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.repeat_rounded,
                         color: HarmoniaColors.textMuted,
                         size: 20,

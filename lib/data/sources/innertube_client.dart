@@ -49,10 +49,9 @@ class InnerTubeClient {
     required String query,
     MediaKind filter = MediaKind.song,
   }) {
-    final String? params = SearchFilters.forKind(filter);
     return _post('search', <String, Object?>{
       'query': query,
-      if (params != null) 'params': params,
+      'params': ?SearchFilters.forKind(filter),
     });
   }
 
