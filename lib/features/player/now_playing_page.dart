@@ -184,7 +184,7 @@ class NowPlayingPage extends ConsumerWidget {
                   children: <Widget>[
                     IconButton(
                       tooltip: 'Lirik',
-                      onPressed: () => context.push('/lyrics'),
+                      onPressed: () => context.push('/lyrics', extra: song),
                       icon: const Icon(
                         Icons.subtitles_rounded,
                         color: HarmoniaColors.textMuted,

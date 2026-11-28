@@ -98,9 +98,9 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
   ) {
     final int offset = settings.lyricsOffsetMs;
     final Duration position = playback.position;
-    // ignore: unnecessary_null_coalescing, dead_code
-    final Duration maxDuration = playback.duration ?? const Duration(seconds: 1);
-    final Duration clamped = position > maxDuration ? maxDuration : position;
+    final Duration duration = playback.duration;
+    final Duration clamped =
+        duration > Duration.zero && position > duration ? duration : position;
     final Duration adjusted = clamped + Duration(milliseconds: offset);
     final int currentIndex = lyrics.indexAt(adjusted);
 

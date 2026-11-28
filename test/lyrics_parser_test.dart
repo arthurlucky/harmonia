@@ -10,8 +10,8 @@ void main() {
     test('fromLyricsPlus parses syllable JSON', () async {
       final File fixture = File('test/fixtures/lyrics_lyricsplus.json');
       final String content = await fixture.readAsString();
-      final Map<String, Object?> json =
-          jsonDecode(content) as Map<String, Object?>;
+      final Map<String, dynamic> json =
+          jsonDecode(content) as Map<String, dynamic>;
 
       final Lyrics? lyrics = LyricsParser.fromLyricsPlus(json);
 
@@ -44,8 +44,8 @@ void main() {
     test('indexAt finds current line', () async {
       final File fixture = File('test/fixtures/lyrics_lyricsplus.json');
       final String content = await fixture.readAsString();
-      final Map<String, Object?> json =
-          jsonDecode(content) as Map<String, Object?>;
+      final Map<String, dynamic> json =
+          jsonDecode(content) as Map<String, dynamic>;
 
       final Lyrics? lyrics = LyricsParser.fromLyricsPlus(json);
 
@@ -59,8 +59,8 @@ void main() {
     test('wordAt finds active word', () async {
       final File fixture = File('test/fixtures/lyrics_lyricsplus.json');
       final String content = await fixture.readAsString();
-      final Map<String, Object?> json =
-          jsonDecode(content) as Map<String, Object?>;
+      final Map<String, dynamic> json =
+          jsonDecode(content) as Map<String, dynamic>;
 
       final Lyrics? lyrics = LyricsParser.fromLyricsPlus(json);
 
