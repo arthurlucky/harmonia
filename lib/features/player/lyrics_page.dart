@@ -37,7 +37,7 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
   Widget build(BuildContext context) {
     final lyrics = ref.watch(lyricsProvider(widget.song));
     final playback = ref.watch(playbackControllerProvider);
-    final settings = ref.watch(appSettingsProvider);
+    final playback = ref.watch(playbackControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -50,12 +50,8 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
           if (l == null || l.isEmpty) {
             return _buildEmpty();
           }
-          return playback.when(
-            data: (PlaybackState state) => settings.when(
-              data: (AppSettings s) => _buildLyrics(l, state, s),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (Object _, StackTrace __) => _buildError(),
-            ),
+          return settings.when(
+            data: (AppSettings s) => _buildLyrics(l, playback, s),
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (Object _, StackTrace __) => _buildError(),
           );
