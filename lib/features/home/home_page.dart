@@ -260,8 +260,8 @@ class _LikedHero extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: <Color>[
-                    Color(0xFF3A2B63).withValues(alpha: 0.55),
-                    Color(0xFF1B1726).withValues(alpha: 0.35),
+                    const Color(0xFF3A2B63).withValues(alpha: 0.55),
+                    const Color(0xFF1B1726).withValues(alpha: 0.35),
                   ],
                 ),
               ),

@@ -536,7 +536,6 @@ class _ScrubberState extends State<_Scrubber> {
 /// and gives the glass controls something to blur.
 class _AmbientArtworkBackground extends StatefulWidget {
   const _AmbientArtworkBackground({
-    super.key,
     required this.imageUrl,
     required this.child,
   });
