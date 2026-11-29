@@ -2,10 +2,9 @@
 
 A YouTube Music client for Android, built with Flutter. Clean, fast, beautiful—with iOS 26-inspired Liquid Glass design.
 
-> **Status:** M6 — Liquid Glass across the shell, mini player, now playing,
-> queue sheet, home hero, search field and lyrics. Now Playing paints an
-> ambient gradient derived from the current artwork, and every surface blurs
-> what is behind it. Multi-backend playback from M5 remains solid.
+> **Status:** M7 — playback options: sleep timer, 0.75×–2× speed and Android
+> skip-silence, all in one glass sheet on Now Playing. M6 Liquid Glass and M5
+> multi-backend extraction remain in place.
 
 ## Downloads
 
@@ -46,6 +45,8 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
     `ANDROID` `player` request as a safety net, preferring non-throttled
     streams so playback does not stall after the first megabyte,
   - automatic retry with backoff and a one-tap “Coba lagi” on failure,
+  - **playback options** in a glass sheet: sleep timer (15/30/45/60 min) with a
+    live countdown, 0.75×–2× speed and Android skip-silence,
   - **audio caching with auto-delete** (keep last N files, clear quota at
     startup),
   - **word-synced karaoke lyrics** via BiniLyrics (LyricsPlus) + LRCLIB fallback
@@ -117,7 +118,8 @@ network.
 | M4 | Audio caching, karaoke lyrics (BiniLyrics + LRCLIB), app settings ✅ |
 | M5 | Multi-backend stream extraction, retry, next-track prefetch ✅ |
 | M6 | Liquid Glass rollout + ambient now-playing ✅ |
-| M7 | Sleep timer, playback speed, skip-silence, offline downloads |
+| M7 | Sleep timer, playback speed, skip-silence ✅ |
+| M8 | Offline downloads, 10-band equalizer, listening recap |
 
 ## Legal
 

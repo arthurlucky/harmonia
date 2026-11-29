@@ -18,6 +18,8 @@ class PlaybackState {
     this.phase = PlaybackPhase.idle,
     this.repeat = QueueRepeat.off,
     this.shuffle = false,
+    this.speed = 1,
+    this.skipSilence = false,
     this.error,
   });
 
@@ -30,6 +32,12 @@ class PlaybackState {
   final PlaybackPhase phase;
   final QueueRepeat repeat;
   final bool shuffle;
+
+  /// Playback rate, 1 = normal speed.
+  final double speed;
+
+  /// Whether Android should trim silent gaps between tracks.
+  final bool skipSilence;
   final String? error;
 
   Song? get song {
@@ -66,6 +74,8 @@ class PlaybackState {
     PlaybackPhase? phase,
     QueueRepeat? repeat,
     bool? shuffle,
+    double? speed,
+    bool? skipSilence,
     String? error,
     bool clearError = false,
   }) {
@@ -79,6 +89,8 @@ class PlaybackState {
       phase: phase ?? this.phase,
       repeat: repeat ?? this.repeat,
       shuffle: shuffle ?? this.shuffle,
+      speed: speed ?? this.speed,
+      skipSilence: skipSilence ?? this.skipSilence,
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -97,6 +109,8 @@ abstract class PlaybackEngine {
 
   Future<void> toggle();
 
+  Future<void> pause();
+
   Future<void> next();
 
   Future<void> previous();
@@ -108,6 +122,12 @@ abstract class PlaybackEngine {
   Future<void> setRepeat(QueueRepeat mode);
 
   Future<void> setShuffle(bool enabled);
+
+  /// Changes the playback rate (1 = normal). Values are clamped to 0.5–2.0.
+  Future<void> setSpeed(double speed);
+
+  /// Enables Android's silence trimming for the current and future tracks.
+  Future<void> setSkipSilence(bool enabled);
 
   /// Re-resolves the current track's stream and reloads it, e.g. after an
   /// error or when a cached URL has expired.

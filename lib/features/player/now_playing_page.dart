@@ -10,6 +10,7 @@ import '../../data/models/song.dart';
 import '../../data/repositories/library_repository.dart';
 import '../../shared/widgets/artwork.dart';
 import 'playback_controller.dart';
+import 'sleep_timer.dart';
 
 class NowPlayingPage extends ConsumerWidget {
   const NowPlayingPage({super.key});
@@ -78,6 +79,17 @@ class NowPlayingPage extends ConsumerWidget {
                             letterSpacing: 2,
                             color: HarmoniaColors.textMuted,
                           ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Opsi pemutaran',
+                        onPressed: () =>
+                            _showPlaybackOptionsSheet(context),
+                        icon: Icon(
+                          Icons.tune_rounded,
+                          color: ref.watch(sleepTimerProvider).isActive
+                              ? HarmoniaColors.accent
+                              : null,
                         ),
                       ),
                       IconButton(
@@ -412,6 +424,143 @@ void _showQueueSheet(
       );
     },
   );
+}
+
+void _showPlaybackOptionsSheet(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (BuildContext context) {
+      return LiquidGlassSheet(
+        child: SafeArea(
+          top: false,
+          child: Consumer(
+            builder: (BuildContext context, WidgetRef ref, Widget? _) {
+              final PlaybackState playback = ref.watch(
+                playbackControllerProvider,
+              );
+              final SleepTimerState timer = ref.watch(sleepTimerProvider);
+              final PlaybackController controller = ref.read(
+                playbackControllerProvider.notifier,
+              );
+              final SleepTimerController sleep = ref.read(
+                sleepTimerProvider.notifier,
+              );
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'KECEPATAN',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        letterSpacing: 1.8,
+                        fontWeight: FontWeight.w600,
+                        color: HarmoniaColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        for (final double speed
+                            in const <double>[0.75, 1, 1.25, 1.5, 2])
+                          ChoiceChip(
+                            label: Text(speed == 1 ? 'Normal' : '${speed}x'),
+                            selected: playback.speed == speed,
+                            showCheckmark: false,
+                            selectedColor: HarmoniaColors.accent.withValues(
+                              alpha: 0.25,
+                            ),
+                            onSelected: (_) => controller.setSpeed(speed),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Lewati bagian senyap',
+                        style: TextStyle(fontSize: 14.5),
+                      ),
+                      subtitle: const Text(
+                        'Android · bergantung pada file',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: HarmoniaColors.textMuted,
+                        ),
+                      ),
+                      value: playback.skipSilence,
+                      onChanged: controller.setSkipSilence,
+                    ),
+                    const Divider(height: 20),
+                    const Text(
+                      'TIMER TIDUR',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        letterSpacing: 1.8,
+                        fontWeight: FontWeight.w600,
+                        color: HarmoniaColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        ChoiceChip(
+                          label: const Text('Mati'),
+                          selected: !timer.isActive,
+                          showCheckmark: false,
+                          selectedColor: HarmoniaColors.accent.withValues(
+                            alpha: 0.25,
+                          ),
+                          onSelected: (_) => sleep.cancel(),
+                        ),
+                        for (final int minutes in const <int>[15, 30, 45, 60])
+                          ChoiceChip(
+                            label: Text('$minutes mnt'),
+                            selected:
+                                timer.total == Duration(minutes: minutes),
+                            showCheckmark: false,
+                            selectedColor: HarmoniaColors.accent.withValues(
+                              alpha: 0.25,
+                            ),
+                            onSelected: (_) =>
+                                sleep.start(Duration(minutes: minutes)),
+                          ),
+                      ],
+                    ),
+                    if (timer.isActive) ...<Widget>[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Pemutaran berhenti dalam '
+                        '${_formatSleep(timer.remaining)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: HarmoniaColors.accent,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+
+String _formatSleep(Duration value) {
+  final int minutes = value.inMinutes;
+  final String seconds = (value.inSeconds % 60).toString().padLeft(2, '0');
+  return '$minutes:$seconds';
 }
 
 class _PlayButton extends StatelessWidget {

@@ -146,6 +146,19 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   }
 
   @override
+  Future<void> setSpeed(double speed) async {
+    final double clamped = speed.clamp(0.5, 2.0).toDouble();
+    _emit(_state.copyWith(speed: clamped));
+    await _player.setSpeed(clamped);
+  }
+
+  @override
+  Future<void> setSkipSilence(bool enabled) async {
+    _emit(_state.copyWith(skipSilence: enabled));
+    await _player.setSkipSilenceEnabled(enabled);
+  }
+
+  @override
   Future<void> retry() async {
     if (_state.queue.isEmpty || _state.index < 0) return;
     _resolver.clearCache();
@@ -254,6 +267,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
       }
 
       await _player.setAudioSource(source);
+      await _player.setSpeed(_state.speed);
       if (token != _loadToken || _disposed) return;
       _emit(
         _state.copyWith(

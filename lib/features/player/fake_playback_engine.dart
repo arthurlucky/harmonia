@@ -89,6 +89,21 @@ class FakePlaybackEngine implements PlaybackEngine {
   }
 
   @override
+  Future<void> pause() async {
+    _emit(_state.copyWith(playing: false));
+  }
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    _emit(_state.copyWith(speed: speed.clamp(0.5, 2.0).toDouble()));
+  }
+
+  @override
+  Future<void> setSkipSilence(bool enabled) async {
+    _emit(_state.copyWith(skipSilence: enabled));
+  }
+
+  @override
   Future<void> retry() async {
     if (_state.song == null) return;
     _emit(

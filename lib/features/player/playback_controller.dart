@@ -53,6 +53,8 @@ class PlaybackController extends Notifier<PlaybackState> {
 
   void togglePlayPause() => unawaited(_engine.toggle());
 
+  void pause() => unawaited(_engine.pause());
+
   void next() => unawaited(_engine.next());
 
   void previous() => unawaited(_engine.previous());
@@ -62,6 +64,11 @@ class PlaybackController extends Notifier<PlaybackState> {
   void setRepeat(QueueRepeat mode) => unawaited(_engine.setRepeat(mode));
 
   void setShuffle(bool enabled) => unawaited(_engine.setShuffle(enabled));
+
+  void setSpeed(double speed) => unawaited(_engine.setSpeed(speed));
+
+  void setSkipSilence(bool enabled) =>
+      unawaited(_engine.setSkipSilence(enabled));
 
   void retry() => unawaited(_engine.retry());
 
