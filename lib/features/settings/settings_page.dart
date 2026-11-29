@@ -162,7 +162,7 @@ class SettingsPage extends ConsumerWidget {
           ),
           const _InfoTile(
             label: 'Mesin audio',
-            value: 'just_audio + audio_service · M4',
+            value: 'just_audio + audio_service · M5',
           ),
           const _InfoTile(label: 'Repository', value: AppInfo.repository),
           const Divider(height: 32),

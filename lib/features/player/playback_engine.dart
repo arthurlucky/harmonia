@@ -109,5 +109,9 @@ abstract class PlaybackEngine {
 
   Future<void> setShuffle(bool enabled);
 
+  /// Re-resolves the current track's stream and reloads it, e.g. after an
+  /// error or when a cached URL has expired.
+  Future<void> retry();
+
   Future<void> disposeEngine();
 }

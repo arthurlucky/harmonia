@@ -1,36 +1,212 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
+
+/// Raised when no playable audio URL can be produced for a track.
+class StreamUnavailable implements Exception {
+  const StreamUnavailable(
+    this.message, {
+    this.retryable = true,
+    this.details,
+  });
+
+  /// A short, user-facing explanation.
+  final String message;
+
+  /// Whether trying again later has a realistic chance of succeeding.
+  final bool retryable;
+
+  /// Technical details for logs; never shown to the user.
+  final String? details;
+
+  @override
+  String toString() => details == null ? message : '$message ($details)';
+}
+
+/// A playable audio URL plus the metadata the player needs.
+class ResolvedStream {
+  const ResolvedStream({
+    required this.uri,
+    required this.expiresAt,
+    required this.throttled,
+    required this.source,
+  });
+
+  /// The URL handed to `just_audio`.
+  final Uri uri;
+
+  /// When YouTube's signature on [uri] expires.
+  final DateTime expiresAt;
+
+  /// Whether YouTube is likely to throttle this URL (`ratebypass` missing).
+  final bool throttled;
+
+  /// Which extractor produced the URL, for diagnostics.
+  final String source;
+
+  /// True while the URL still has comfortable headroom before it expires.
+  bool get isFresh =>
+      expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 2)));
+}
 
 /// Resolves a YouTube video id into a playable audio URL.
 ///
-/// The web (InnerTube) player for music returns `UNPLAYABLE` for anonymous
-/// sessions, but the Android client without an `androidSdkVersion` still hands
-/// out plain progressive URLs — no signature deciphering and no JS runtime.
-/// We verified this against `music.youtube.com` tracks; see the M3 notes.
+/// Several independent extraction backends are tried in order and the first
+/// usable URL wins:
+///
+/// 1. `youtube_explode_dart` with the music-friendly InnerTube clients
+///    (`ANDROID_MUSIC`, `ANDROID_VR`, `IOS`). These tend to return streams
+///    that are not throttled, which is what keeps playback smooth past the
+///    first megabyte.
+/// 2. A hand-rolled SDK-less `ANDROID` `player` request, kept as a safety net
+///    for tracks the extractor cannot parse.
+///
+/// Successful URLs are cached until shortly before they expire, and the next
+/// track in the queue can be prefetched in the background.
 class StreamResolver {
-  StreamResolver({http.Client? httpClient})
-    : _http = httpClient ?? http.Client();
+  StreamResolver({http.Client? httpClient, yt.YoutubeExplode? youtube})
+    : _http = httpClient ?? http.Client(),
+      _youtube = youtube ?? yt.YoutubeExplode();
 
   final http.Client _http;
-  final Map<String, _ResolvedStream> _cache = <String, _ResolvedStream>{};
+  final yt.YoutubeExplode _youtube;
+  final Map<String, ResolvedStream> _cache = <String, ResolvedStream>{};
 
-  static const String _endpoint =
+  static const Duration _attemptTimeout = Duration(seconds: 12);
+  static const int _cacheLimit = 96;
+
+  static const String _playerEndpoint =
       'https://www.youtube.com/youtubei/v1/player?prettyPrint=false';
   static const String _clientVersion = '20.10.38';
   static const String _userAgent =
-      'com.google.android.youtube/$_clientVersion '
-      '(Linux; U; Android 11) gzip';
+      'com.google.android.youtube/$_clientVersion (Linux; U; Android 11) gzip';
 
-  Future<Uri> resolve(String videoId) async {
-    final _ResolvedStream? cached = _cache[videoId];
-    if (cached != null &&
-        cached.expiresAt.isAfter(
-          DateTime.now().add(const Duration(minutes: 3)),
-        )) {
-      return cached.uri;
+  static final List<_ExplodeAttempt> _explodeAttempts = <_ExplodeAttempt>[
+    const _ExplodeAttempt('ANDROID_MUSIC', <yt.YoutubeApiClient>[
+      yt.YoutubeApiClient.androidMusic,
+    ]),
+    const _ExplodeAttempt('ANDROID_VR', <yt.YoutubeApiClient>[
+      yt.YoutubeApiClient.androidVr,
+    ]),
+    _ExplodeAttempt('IOS', <yt.YoutubeApiClient>[yt.YoutubeApiClient.ios]),
+  ];
+
+  /// Resolves [videoId] into a playable URL, retrying transient failures once.
+  Future<Uri> resolve(String videoId) async =>
+      (await resolveStream(videoId)).uri;
+
+  /// Like [resolve], but keeps the extra metadata.
+  Future<ResolvedStream> resolveStream(String videoId) async {
+    final ResolvedStream? cached = _cache[videoId];
+    if (cached != null && cached.isFresh) return cached;
+
+    StreamUnavailable? lastError;
+    for (int attempt = 1; attempt <= 2; attempt++) {
+      try {
+        final ResolvedStream stream = await _resolveOnce(videoId);
+        _remember(videoId, stream);
+        return stream;
+      } on StreamUnavailable catch (error) {
+        lastError = error;
+        if (!error.retryable) break;
+      } on Object catch (error) {
+        lastError = StreamUnavailable(_describe(error));
+      }
+      if (attempt == 1) {
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+      }
+    }
+    throw lastError ?? const StreamUnavailable('Gagal memuat audio.');
+  }
+
+  /// Warms the cache for a track without blocking playback.
+  Future<void> prefetch(String videoId) async {
+    if (_cache[videoId]?.isFresh ?? false) return;
+    try {
+      await resolveStream(videoId);
+    } on Object {
+      // Prefetch is best-effort; failures are retried on real playback.
+    }
+  }
+
+  /// Drops every cached URL, e.g. after a network change.
+  void clearCache() => _cache.clear();
+
+  void close() {
+    _http.close();
+    _youtube.close();
+  }
+
+  // ------------------------------------------------------------- extraction
+
+  Future<ResolvedStream> _resolveOnce(String videoId) async {
+    final List<String> problems = <String>[];
+
+    for (final _ExplodeAttempt attempt in _explodeAttempts) {
+      try {
+        final ResolvedStream? stream = await _viaExplode(videoId, attempt);
+        if (stream != null) return stream;
+        problems.add('${attempt.label}: tidak ada audio');
+      } on Object catch (error) {
+        problems.add('${attempt.label}: ${_short(error)}');
+      }
     }
 
+    try {
+      return await _viaInnerTube(videoId);
+    } on StreamUnavailable catch (error) {
+      problems.add('player: ${error.message}');
+    } on Object catch (error) {
+      problems.add('player: ${_short(error)}');
+    }
+
+    throw StreamUnavailable(
+      'Lagu ini tidak bisa diputar saat ini. Coba lagi atau pilih lagu lain.',
+      details: problems.join(' | '),
+    );
+  }
+
+  Future<ResolvedStream?> _viaExplode(
+    String videoId,
+    _ExplodeAttempt attempt,
+  ) async {
+    final yt.StreamManifest manifest = await _youtube.videos.streamsClient
+        .getManifest(
+          videoId,
+          ytClients: attempt.clients,
+          requireWatchPage: false,
+        )
+        .timeout(_attemptTimeout);
+
+    final List<yt.AudioStreamInfo> audio = manifest.audio.toList();
+    if (audio.isEmpty) return null;
+
+    audio.sort((yt.AudioStreamInfo a, yt.AudioStreamInfo b) {
+      final int throttle = _throttleRank(a).compareTo(_throttleRank(b));
+      if (throttle != 0) return throttle;
+      final int audioOnly = _audioOnlyRank(a).compareTo(_audioOnlyRank(b));
+      if (audioOnly != 0) return audioOnly;
+      return b.bitrate.compareTo(a.bitrate);
+    });
+
+    final yt.AudioStreamInfo best = audio.first;
+    return ResolvedStream(
+      uri: best.url,
+      expiresAt: _expiryFrom(best.url),
+      throttled: best.isThrottled,
+      source: 'explode:${attempt.label}',
+    );
+  }
+
+  static int _throttleRank(yt.AudioStreamInfo stream) =>
+      stream.isThrottled ? 1 : 0;
+
+  static int _audioOnlyRank(yt.AudioStreamInfo stream) =>
+      stream is yt.AudioOnlyStreamInfo ? 0 : 1;
+
+  Future<ResolvedStream> _viaInnerTube(String videoId) async {
     final Map<String, Object?> body = <String, Object?>{
       'context': <String, Object?>{
         'client': <String, Object?>{
@@ -49,20 +225,23 @@ class StreamResolver {
       'racyCheckOk': true,
     };
 
-    final http.Response response = await _http.post(
-      Uri.parse(_endpoint),
-      headers: <String, String>{
-        'Content-Type': 'application/json',
-        'User-Agent': _userAgent,
-        'X-YouTube-Client-Name': '3',
-        'X-YouTube-Client-Version': _clientVersion,
-      },
-      body: jsonEncode(body),
-    );
+    final http.Response response = await _http
+        .post(
+          Uri.parse(_playerEndpoint),
+          headers: <String, String>{
+            'Content-Type': 'application/json',
+            'User-Agent': _userAgent,
+            'X-YouTube-Client-Name': '3',
+            'X-YouTube-Client-Version': _clientVersion,
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(_attemptTimeout);
 
     if (response.statusCode != 200) {
       throw StreamUnavailable(
-        'YouTube menolak permintaan audio (HTTP ${response.statusCode}).',
+        'YouTube menolak permintaan audio.',
+        details: 'HTTP ${response.statusCode}',
       );
     }
 
@@ -77,7 +256,7 @@ class StreamResolver {
       final String reason =
           ((json['playabilityStatus'] as Map?)?['reason'] as String?) ??
           'Lagu ini tidak bisa diputar.';
-      throw StreamUnavailable(reason);
+      throw StreamUnavailable(reason, retryable: false);
     }
 
     final Object? rawStreaming = json['streamingData'];
@@ -112,42 +291,53 @@ class StreamResolver {
     );
 
     final Uri uri = Uri.parse(audio.first['url']! as String);
-    final String? expire = uri.queryParameters['expire'];
-    final DateTime expiresAt = expire == null
-        ? DateTime.now().add(const Duration(minutes: 30))
-        : DateTime.fromMillisecondsSinceEpoch(
-            (int.tryParse(expire) ?? 0) * 1000,
-          );
-
-    _cache[videoId] = _ResolvedStream(uri: uri, expiresAt: expiresAt);
-    if (_cache.length > 64) {
-      _cache.remove(_cache.keys.first);
-    }
-    return uri;
+    return ResolvedStream(
+      uri: uri,
+      expiresAt: _expiryFrom(uri),
+      throttled: uri.queryParameters['ratebypass'] != 'yes',
+      source: 'player:ANDROID',
+    );
   }
 
-  List<Map<String, Object?>> _formats(Object? node) {
+  // ---------------------------------------------------------------- helpers
+
+  static List<Map<String, Object?>> _formats(Object? node) {
     if (node is! List) return const <Map<String, Object?>>[];
     return node.whereType<Map>().map((Map map) {
       return map.cast<String, Object?>();
     }).toList();
   }
 
-  void close() => _http.close();
+  static DateTime _expiryFrom(Uri uri) {
+    final String? expire = uri.queryParameters['expire'];
+    final int? seconds = expire == null ? null : int.tryParse(expire);
+    if (seconds == null || seconds <= 0) {
+      return DateTime.now().add(const Duration(minutes: 30));
+    }
+    return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+  }
+
+  void _remember(String videoId, ResolvedStream stream) {
+    _cache[videoId] = stream;
+    if (_cache.length <= _cacheLimit) return;
+    _cache.remove(_cache.keys.first);
+  }
+
+  static String _describe(Object error) {
+    if (error is StreamUnavailable) return error.message;
+    if (error is TimeoutException) return 'Waktu permintaan habis.';
+    return 'Gagal menghubungi YouTube.';
+  }
+
+  static String _short(Object error) {
+    final String text = error.toString().replaceAll('\n', ' ');
+    return text.length <= 110 ? text : '${text.substring(0, 107)}...';
+  }
 }
 
-class _ResolvedStream {
-  const _ResolvedStream({required this.uri, required this.expiresAt});
+class _ExplodeAttempt {
+  const _ExplodeAttempt(this.label, this.clients);
 
-  final Uri uri;
-  final DateTime expiresAt;
-}
-
-class StreamUnavailable implements Exception {
-  const StreamUnavailable(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+  final String label;
+  final List<yt.YoutubeApiClient> clients;
 }

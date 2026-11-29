@@ -89,6 +89,14 @@ class FakePlaybackEngine implements PlaybackEngine {
   }
 
   @override
+  Future<void> retry() async {
+    if (_state.song == null) return;
+    _emit(
+      _state.copyWith(phase: PlaybackPhase.ready, clearError: true),
+    );
+  }
+
+  @override
   Future<void> disposeEngine() async {
     await _changes.close();
   }

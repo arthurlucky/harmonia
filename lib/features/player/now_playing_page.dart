@@ -263,24 +263,57 @@ class NowPlayingPage extends ConsumerWidget {
                 ),
               ),
               SizedBox(
-                height: 26,
+                height: 28,
                 child: Center(
-                  child: Text(
-                    playback.error ??
-                        (playback.queue.length > 1
-                            ? '${playback.index + 1} dari '
-                                  '${playback.queue.length} lagu'
-                            : 'YouTube Music · tidak resmi'),
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      letterSpacing: 0.2,
-                      color: playback.error != null
-                          ? const Color(0xFFE08A8A)
-                          : HarmoniaColors.textMuted,
-                    ),
-                  ),
+                  child: playback.error != null
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Flexible(
+                              child: Text(
+                                playback.error!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFFE08A8A),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            InkWell(
+                              onTap: controller.retry,
+                              borderRadius: BorderRadius.circular(8),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                child: Text(
+                                  'Coba lagi',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: HarmoniaColors.accent,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Text(
+                          playback.queue.length > 1
+                              ? '${playback.index + 1} dari '
+                                    '${playback.queue.length} lagu'
+                              : 'YouTube Music · tidak resmi',
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            letterSpacing: 0.2,
+                            color: HarmoniaColors.textMuted,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 18),

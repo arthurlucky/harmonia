@@ -63,6 +63,8 @@ class PlaybackController extends Notifier<PlaybackState> {
 
   void setShuffle(bool enabled) => unawaited(_engine.setShuffle(enabled));
 
+  void retry() => unawaited(_engine.retry());
+
   void stop() {
     _recordedId = null;
     unawaited(_engine.stop());

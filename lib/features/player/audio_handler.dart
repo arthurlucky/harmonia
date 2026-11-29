@@ -146,6 +146,13 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   }
 
   @override
+  Future<void> retry() async {
+    if (_state.queue.isEmpty || _state.index < 0) return;
+    _resolver.clearCache();
+    await _load(_state.index, autoplay: true);
+  }
+
+  @override
   Future<void> disposeEngine() async {
     _disposed = true;
     _loadToken++;
@@ -229,7 +236,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     mediaItem.add(_mediaItem(song));
 
     try {
-      final Uri uri = await _resolver.resolve(song.id);
+      final ResolvedStream stream = await _resolver.resolveStream(song.id);
       if (token != _loadToken || _disposed) return;
 
       // Clean up previous cached file if needed
@@ -241,9 +248,9 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
       // Use cache if available
       late final AudioSource source;
       if (_cache != null) {
-        source = await _cache.sourceFor(song.id, uri);
+        source = await _cache.sourceFor(song.id, stream.uri);
       } else {
-        source = AudioSource.uri(uri);
+        source = AudioSource.uri(stream.uri);
       }
 
       await _player.setAudioSource(source);
@@ -256,6 +263,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
         ),
       );
       if (autoplay) await _player.play();
+      unawaited(_prefetchNext(index));
     } on Object catch (error) {
       if (token != _loadToken || _disposed) return;
       _emit(
@@ -266,6 +274,12 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
         ),
       );
     }
+  }
+
+  Future<void> _prefetchNext(int index) async {
+    final int next = index + 1;
+    if (next < 0 || next >= _state.queue.length) return;
+    await _resolver.prefetch(_state.queue[next].id);
   }
 
   // ------------------------------------------------------------------- events

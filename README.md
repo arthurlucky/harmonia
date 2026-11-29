@@ -1,10 +1,11 @@
 # Harmonia
 
-A YouTube Music client for Android, built with Flutter.
+A YouTube Music client for Android, built with Flutter. Clean, fast, beautiful—with iOS 26-inspired Liquid Glass design.
 
-> **Status:** M4 — audio caching & auto-delete, karaoke lyrics (BiniLyrics +
-> LRCLIB), word-synced highlighting, and persistent app settings. All features
-> from M0–M3 remain solid.
+> **Status:** M5 — multi-backend stream extraction (music-friendly InnerTube
+> clients + SDK-less fallback), automatic retry, next-track prefetch, and a
+> one-tap “Coba lagi” when a track fails. Karaoke lyrics, audio caching and
+> app settings from M4 remain solid.
 
 ## Downloads
 
@@ -23,6 +24,9 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
 
 - Persistent shell with Home / Cari / Library tabs (`go_router`
   `StatefulShellRoute`).
+- **Liquid Glass design system** — frosted-glass containers, buttons, cards,
+  app bars and sheets (`lib/app/liquid_glass.dart`), rolled out screen by screen
+  from M6.
 - **Live YouTube Music catalogue** (unofficial InnerTube `WEB_REMIX` client):
   - home feed with “Quick picks” and playlist carousels,
   - search filtered by song / album / artist / playlist, debounced 350 ms,
@@ -31,7 +35,13 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
   - queue, play/pause, next/previous, seek, shuffle and off/all/one repeat,
   - background playback with a media notification, lock-screen controls and
     headset buttons,
-  - stream URLs resolved on demand and cached until they expire,
+  - stream URLs resolved on demand, cached until they expire, and the next
+    track prefetched in the background,
+  - **multi-backend extraction**: `youtube_explode_dart` with the
+    `ANDROID_MUSIC`, `ANDROID_VR` and `IOS` clients first, then an SDK-less
+    `ANDROID` `player` request as a safety net, preferring non-throttled
+    streams so playback does not stall after the first megabyte,
+  - automatic retry with backoff and a one-tap “Coba lagi” on failure,
   - **audio caching with auto-delete** (keep last N files, clear quota at
     startup),
   - **word-synced karaoke lyrics** via BiniLyrics (LyricsPlus) + LRCLIB fallback
@@ -101,7 +111,9 @@ network.
 | M2 | YouTube Music data (search, browse, album, artist, playlist) ✅ |
 | M3 | Playback: `just_audio` + `audio_service` ✅ |
 | M4 | Audio caching, karaoke lyrics (BiniLyrics + LRCLIB), app settings ✅ |
-| M5 | Queue screen, release signing, `v1.0.0` |
+| M5 | Multi-backend stream extraction, retry, next-track prefetch ✅ |
+| M6 | Liquid Glass UI rollout + ambient now-playing |
+| M7 | Sleep timer, playback speed, skip-silence, offline downloads |
 
 ## Legal
 
