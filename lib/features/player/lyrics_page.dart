@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/liquid_glass.dart';
 import '../../data/models/app_settings.dart';
 import '../../data/models/lyrics.dart';
 import '../../data/models/song.dart';
@@ -40,24 +41,22 @@ class _LyricsPageState extends ConsumerState<LyricsPage> {
     final settings = ref.watch(appSettingsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.song.title),
-        centerTitle: true,
-        elevation: 0,
-      ),
-      body: lyrics.when(
-        data: (Lyrics? l) {
-          if (l == null || l.isEmpty) {
-            return _buildEmpty();
-          }
-          return settings.when(
-            data: (AppSettings s) => _buildLyrics(l, playback, s),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (Object e, StackTrace st) => _buildError(),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (Object e, StackTrace st) => _buildError(),
+      appBar: LiquidGlassAppBar(title: Text(widget.song.title)),
+      body: AmbientBackground(
+        child: lyrics.when(
+          data: (Lyrics? l) {
+            if (l == null || l.isEmpty) {
+              return _buildEmpty();
+            }
+            return settings.when(
+              data: (AppSettings s) => _buildLyrics(l, playback, s),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (Object e, StackTrace st) => _buildError(),
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (Object e, StackTrace st) => _buildError(),
+        ),
       ),
     );
   }

@@ -38,7 +38,7 @@ class LibraryPage extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 28),
+        padding: const EdgeInsets.only(bottom: 150),
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),

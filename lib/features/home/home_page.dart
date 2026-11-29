@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/liquid_glass.dart';
 import '../../app/theme.dart';
 import '../../core/format.dart';
 import '../../data/models/media.dart';
@@ -46,7 +47,7 @@ class HomePage extends ConsumerWidget {
         backgroundColor: HarmoniaColors.surfaceHigh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 28),
+          padding: const EdgeInsets.only(bottom: 150),
           children: <Widget>[
             _Header(onSettings: () => context.push('/settings')),
             Padding(
@@ -241,21 +242,29 @@ class _LikedHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Material(
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[Color(0xFF3A2B63), Color(0xFF1B1726)],
+      child: LiquidGlassContainer(
+        borderRadius: 18,
+        blur: 24,
+        opacity: 0.06,
+        padding: EdgeInsets.zero,
+        child: Material(
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    Color(0xFF3A2B63).withValues(alpha: 0.55),
+                    Color(0xFF1B1726).withValues(alpha: 0.35),
+                  ],
+                ),
               ),
-            ),
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Row(
@@ -307,6 +316,7 @@ class _LikedHero extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

@@ -2,10 +2,10 @@
 
 A YouTube Music client for Android, built with Flutter. Clean, fast, beautiful—with iOS 26-inspired Liquid Glass design.
 
-> **Status:** M5 — multi-backend stream extraction (music-friendly InnerTube
-> clients + SDK-less fallback), automatic retry, next-track prefetch, and a
-> one-tap “Coba lagi” when a track fails. Karaoke lyrics, audio caching and
-> app settings from M4 remain solid.
+> **Status:** M6 — Liquid Glass across the shell, mini player, now playing,
+> queue sheet, home hero, search field and lyrics. Now Playing paints an
+> ambient gradient derived from the current artwork, and every surface blurs
+> what is behind it. Multi-backend playback from M5 remains solid.
 
 ## Downloads
 
@@ -25,8 +25,12 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
 - Persistent shell with Home / Cari / Library tabs (`go_router`
   `StatefulShellRoute`).
 - **Liquid Glass design system** — frosted-glass containers, buttons, cards,
-  app bars and sheets (`lib/app/liquid_glass.dart`), rolled out screen by screen
-  from M6.
+  app bars and sheets (`lib/app/liquid_glass.dart`), used by the floating
+  navigation pill, mini player, now-playing header, queue sheet, home hero,
+  search field and lyrics screen.
+- **Ambient now playing** — the player derives a two-tone gradient from the
+  current artwork with `ColorScheme.fromImageProvider` and animates between
+  tracks, so the glass controls always have colour behind them.
 - **Live YouTube Music catalogue** (unofficial InnerTube `WEB_REMIX` client):
   - home feed with “Quick picks” and playlist carousels,
   - search filtered by song / album / artist / playlist, debounced 350 ms,
@@ -112,7 +116,7 @@ network.
 | M3 | Playback: `just_audio` + `audio_service` ✅ |
 | M4 | Audio caching, karaoke lyrics (BiniLyrics + LRCLIB), app settings ✅ |
 | M5 | Multi-backend stream extraction, retry, next-track prefetch ✅ |
-| M6 | Liquid Glass UI rollout + ambient now-playing |
+| M6 | Liquid Glass rollout + ambient now-playing ✅ |
 | M7 | Sleep timer, playback speed, skip-silence, offline downloads |
 
 ## Legal

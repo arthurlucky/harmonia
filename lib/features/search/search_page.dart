@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/liquid_glass.dart';
 import '../../app/theme.dart';
 import '../../data/models/media.dart';
 import '../../data/models/song.dart';
@@ -72,7 +73,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 28),
+        padding: const EdgeInsets.only(bottom: 150),
         children: <Widget>[
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -87,7 +88,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TextField(
+            child: LiquidGlassContainer(
+              borderRadius: 16,
+              blur: 18,
+              opacity: 0.06,
+              padding: EdgeInsets.zero,
+              child: TextField(
               controller: _controller,
               textInputAction: TextInputAction.search,
               onChanged: _onChanged,
@@ -119,12 +125,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         ),
                       ),
                 filled: true,
-                fillColor: HarmoniaColors.surfaceHigh,
+                fillColor: Colors.white.withValues(alpha: 0.04),
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
                 ),
+              ),
               ),
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/liquid_glass.dart';
 import '../../app/theme.dart';
 import '../../data/models/song.dart';
 import '../../data/repositories/library_repository.dart';
@@ -27,101 +28,112 @@ class MiniPlayer extends ConsumerWidget {
       playbackControllerProvider.notifier,
     );
 
-    return Material(
-      color: HarmoniaColors.surfaceHigh,
-      child: InkWell(
-        onTap: () => context.push('/now-playing'),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            _ProgressLine(
-              position: playback.position,
-              duration: playback.duration,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-              child: Row(
-                children: <Widget>[
-                  Artwork(
-                    seed: song.id,
-                    imageUrl: song.thumbnailUrl,
-                    size: 40,
-                    radius: 8,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          song.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+      child: LiquidGlassContainer(
+        borderRadius: 20,
+        blur: 22,
+        opacity: 0.10,
+        padding: EdgeInsets.zero,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => context.push('/now-playing'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                _ProgressLine(
+                  position: playback.position,
+                  duration: playback.duration,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                  child: Row(
+                    children: <Widget>[
+                      Artwork(
+                        seed: song.id,
+                        imageUrl: song.thumbnailUrl,
+                        size: 40,
+                        radius: 8,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              song.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              playback.isLoading
+                                  ? 'Memuat…'
+                                  : (playback.error ?? song.artist),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: playback.error != null
+                                    ? const Color(0xFFE08A8A)
+                                    : HarmoniaColors.textMuted,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
+                      ),
+                      IconButton(
+                        tooltip:
+                            liked ? 'Hapus dari Liked' : 'Simpan ke Liked',
+                        onPressed: () => unawaited(
+                          ref
+                              .read(libraryRepositoryProvider)
+                              .setLiked(song, liked: !liked),
+                        ),
+                        icon: Icon(
+                          liked
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 20,
+                          color: liked
+                              ? HarmoniaColors.accent
+                              : HarmoniaColors.textMuted,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: playback.playing ? 'Pause' : 'Play',
+                        onPressed: controller.togglePlayPause,
+                        icon: Icon(
                           playback.isLoading
-                              ? 'Memuat…'
-                              : (playback.error ?? song.artist),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: playback.error != null
-                                ? const Color(0xFFE08A8A)
-                                : HarmoniaColors.textMuted,
-                          ),
+                              ? Icons.hourglass_empty_rounded
+                              : (playback.playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded),
+                          size: 26,
                         ),
-                      ],
-                    ),
+                      ),
+                      IconButton(
+                        tooltip: 'Tutup',
+                        onPressed: controller.stop,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: HarmoniaColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: liked ? 'Hapus dari Liked' : 'Simpan ke Liked',
-                    onPressed: () => unawaited(
-                      ref
-                          .read(libraryRepositoryProvider)
-                          .setLiked(song, liked: !liked),
-                    ),
-                    icon: Icon(
-                      liked
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      size: 20,
-                      color: liked
-                          ? HarmoniaColors.accent
-                          : HarmoniaColors.textMuted,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: playback.playing ? 'Pause' : 'Play',
-                    onPressed: controller.togglePlayPause,
-                    icon: Icon(
-                      playback.isLoading
-                          ? Icons.hourglass_empty_rounded
-                          : (playback.playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded),
-                      size: 26,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Tutup',
-                    onPressed: controller.stop,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: HarmoniaColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

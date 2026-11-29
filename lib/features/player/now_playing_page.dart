@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/liquid_glass.dart';
 import '../../app/theme.dart';
 import '../../data/models/song.dart';
 import '../../data/repositories/library_repository.dart';
@@ -46,48 +47,51 @@ class NowPlayingPage extends ConsumerWidget {
         : song.duration;
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[Color(0xFF241B3A), HarmoniaColors.ink],
-            stops: <double>[0, 0.55],
-          ),
-        ),
+      body: _AmbientArtworkBackground(
+        imageUrl: song.thumbnailUrl,
         child: SafeArea(
           child: Column(
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                child: Row(
-                  children: <Widget>[
-                    IconButton(
-                      tooltip: 'Tutup',
-                      onPressed: () => context.pop(),
-                      icon: const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 28,
-                      ),
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'SEDANG DIPUTAR',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          letterSpacing: 2,
-                          color: HarmoniaColors.textMuted,
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                child: LiquidGlassContainer(
+                  borderRadius: 18,
+                  blur: 18,
+                  opacity: 0.06,
+                  padding: EdgeInsets.zero,
+                  child: Row(
+                    children: <Widget>[
+                      IconButton(
+                        tooltip: 'Tutup',
+                        onPressed: () => context.pop(),
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 28,
                         ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Antrian',
-                      onPressed: () =>
-                          _showQueueSheet(context, ref, playback, controller),
-                      icon: const Icon(Icons.queue_music_rounded),
-                    ),
-                  ],
+                      const Expanded(
+                        child: Text(
+                          'SEDANG DIPUTAR',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            letterSpacing: 2,
+                            color: HarmoniaColors.textMuted,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Antrian',
+                        onPressed: () => _showQueueSheet(
+                          context,
+                          ref,
+                          playback,
+                          controller,
+                        ),
+                        icon: const Icon(Icons.queue_music_rounded),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const Spacer(),
@@ -333,9 +337,10 @@ void _showQueueSheet(
 ) {
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: HarmoniaColors.surfaceHigh,
+    backgroundColor: Colors.transparent,
     builder: (BuildContext context) {
-      return Column(
+      return LiquidGlassSheet(
+        child: Column(
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -403,6 +408,7 @@ void _showQueueSheet(
             ),
           ),
         ],
+        ),
       );
     },
   );
@@ -522,6 +528,96 @@ class _ScrubberState extends State<_Scrubber> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A soft, artwork-derived gradient that gives every track its own colour mood
+/// and gives the glass controls something to blur.
+class _AmbientArtworkBackground extends StatefulWidget {
+  const _AmbientArtworkBackground({
+    super.key,
+    required this.imageUrl,
+    required this.child,
+  });
+
+  final String? imageUrl;
+  final Widget child;
+
+  @override
+  State<_AmbientArtworkBackground> createState() =>
+      _AmbientArtworkBackgroundState();
+}
+
+class _AmbientArtworkBackgroundState extends State<_AmbientArtworkBackground> {
+  Future<ColorScheme>? _palette;
+
+  @override
+  void initState() {
+    super.initState();
+    _load(widget.imageUrl);
+  }
+
+  @override
+  void didUpdateWidget(_AmbientArtworkBackground oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrl != widget.imageUrl) {
+      _load(widget.imageUrl);
+    }
+  }
+
+  void _load(String? url) {
+    if (url == null || url.isEmpty) {
+      _palette = null;
+      return;
+    }
+    _palette = ColorScheme.fromImageProvider(
+      provider: NetworkImage(url),
+      brightness: Brightness.dark,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Future<ColorScheme>? palette = _palette;
+    if (palette == null) {
+      return AmbientBackground(child: widget.child);
+    }
+    return FutureBuilder<ColorScheme>(
+      future: palette,
+      builder: (BuildContext context, AsyncSnapshot<ColorScheme> snapshot) {
+        final ColorScheme? scheme = snapshot.data;
+        final List<Color> colors = scheme == null
+            ? const <Color>[
+                Color(0xFF241B3A),
+                Color(0xFF17131F),
+                HarmoniaColors.ink,
+              ]
+            : <Color>[
+                Color.alphaBlend(
+                  scheme.primaryContainer.withValues(alpha: 0.55),
+                  HarmoniaColors.ink,
+                ),
+                Color.alphaBlend(
+                  scheme.secondaryContainer.withValues(alpha: 0.22),
+                  HarmoniaColors.ink,
+                ),
+                HarmoniaColors.ink,
+              ];
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: colors,
+              stops: const <double>[0, 0.45, 1],
+            ),
+          ),
+          child: widget.child,
+        );
+      },
     );
   }
 }
