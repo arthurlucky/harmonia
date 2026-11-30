@@ -332,7 +332,7 @@ class NowPlayingPage extends ConsumerWidget {
                                       ),
                                     ),
                                     constraints:
-                                        BoxConstraints.tightFor(
+                                        const BoxConstraints.tightFor(
                                           width: 28,
                                           height: 28,
                                         ),
