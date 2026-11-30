@@ -2,10 +2,11 @@
 
 A YouTube Music client for Android, built with Flutter. Clean, fast, beautiful—with iOS 26-inspired Liquid Glass design.
 
-> **Status:** M8.2 — debug mode: turn it on in Settings, reproduce a playback
-> failure, then copy the sanitized report and save it under `error/` for
-> analysis. M8 NewPipe extraction, M5–M7 reliability, Liquid Glass and playback
-> options remain in place.
+> **Status:** M8.3 — playback fix: stream headers are now passed directly to
+> ExoPlayer instead of through just_audio's local cleartext proxy, which modern
+> Android blocks by default (the cause of the opaque `(0) Source error`). Debug
+> mode, NewPipe extraction, M5–M7 reliability, Liquid Glass and playback options
+> remain in place.
 
 ## Downloads
 
@@ -45,8 +46,9 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
     resolution: it handles signature and `n`-parameter deciphering (which raw
     InnerTube clients cannot do without a JavaScript runtime) and reports the
     `User-Agent` the URL was minted for, so playback does not 403 or stall,
-  - URLs are played directly with the matching headers, so seeking stays
-    responsive instead of waiting for a full download,
+  - URLs are played directly with the matching headers, handed to ExoPlayer
+    natively rather than through a local HTTP proxy, so seeking stays responsive
+    instead of waiting for a full download,
   - `youtube_explode_dart` (`ANDROID_MUSIC`, `ANDROID_VR`, `IOS`) and a
     SDK-less `ANDROID` player request remain as Dart-only safety nets,
   - automatic retry with backoff and a one-tap “Coba lagi” on failure,
@@ -145,6 +147,7 @@ network.
 | M7 | Sleep timer, playback speed, skip-silence ✅ |
 | M8 | NewPipe stream extraction + header-correct playback ✅ |
 | M8.2 | Debug mode with sanitized, copyable playback reports ✅ |
+| M8.3 | Direct ExoPlayer headers (no blocked cleartext proxy) ✅ |
 | M9 | Offline downloads, 10-band equalizer, listening recap |
 
 ## Legal

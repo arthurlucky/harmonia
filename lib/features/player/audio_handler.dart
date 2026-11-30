@@ -24,7 +24,12 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     StreamResolver? resolver,
     AudioCache? cache,
     DebugLog? debugLog,
-  })  : _player = player ?? AudioPlayer(),
+  })  : _player = player ??
+            // just_audio otherwise serves header-bearing URLs through a local
+            // cleartext HTTP proxy. Modern Android blocks cleartext traffic by
+            // default, so ExoPlayer fails with an opaque "(0) Source error".
+            // Android's ExoPlayer can send the headers directly over HTTPS.
+            AudioPlayer(useProxyForRequestHeaders: false),
         _resolver = resolver ?? StreamResolver(),
         _cache = cache,
         _debug = debugLog ?? DebugLog.instance {
@@ -52,6 +57,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   PlaybackState _state = const PlaybackState();
   int _loadToken = 0;
   bool _disposed = false;
+  int? _settlingSourceToken;
 
   Duration get _buffered => _player.bufferedPosition;
 
@@ -256,6 +262,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
 
   Future<void> _load(int index, {required bool autoplay}) async {
     final int token = ++_loadToken;
+    _settlingSourceToken = token;
     final Song song = _state.queue[index];
     _emit(
       _state.copyWith(
@@ -291,6 +298,8 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
           phase: PlaybackPhase.ready,
           duration: _player.duration ?? song.duration,
           playing: autoplay,
+          // A failed first source may have been recovered by the fallback.
+          clearError: true,
         ),
       );
       if (autoplay) {
@@ -326,61 +335,91 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   }
 
   Future<void> _prepareSource(Song song, int token) async {
-    final ResolvedStream stream = await _resolver.resolveStream(song.id);
-    if (token != _loadToken || _disposed) return;
-    _debug.record(
-      'stream.resolved',
-      level: DebugLevel.info,
-      details: <String, Object?>{
-        'song': song.id,
-        'source': stream.source,
-        'itag': stream.itag,
-        'mime': stream.mimeType,
-        'host': stream.uri.host,
-        'headerKeys': stream.headers.keys.join(','),
-      },
-    );
-
+    _settlingSourceToken = token;
     try {
-      final AudioSource source = await _sourceFor(song, stream);
-      await _player.setAudioSource(source);
-    } on Object catch (error, stack) {
-      if (token != _loadToken || _disposed) rethrow;
+      final ResolvedStream stream = await _resolver.resolveStream(song.id);
+      if (token != _loadToken || _disposed) return;
+      final AudioCache? cache = _cache;
+      final bool cacheHit = cache != null && await cache.isCached(song.id);
       _debug.record(
-        'player.setAudioSource',
-        error: error,
-        stackTrace: stack,
+        'stream.resolved',
+        level: DebugLevel.info,
         details: <String, Object?>{
           'song': song.id,
           'source': stream.source,
           'itag': stream.itag,
           'mime': stream.mimeType,
+          'host': stream.uri.host,
+          'scheme': stream.uri.scheme,
+          'client': stream.uri.queryParameters['c'],
+          'queryKeys': stream.uri.queryParameters.keys.join(','),
+          'signed': _hasSignature(stream.uri),
+          'cacheHit': cacheHit,
+          'headerKeys': stream.headers.keys.join(','),
+          'userAgent': stream.headers['User-Agent'],
         },
       );
-      // Clear any stale/corrupt stream or cached file, then try an alternate
-      // backend once before surfacing a playback error.
-      await _resolver.invalidate(song.id);
-      await _cache?.deleteFor(song.id);
-      final ResolvedStream fallback = await _resolver.resolveStream(
-        song.id,
-        bypassCache: true,
-        skipNative: stream.source.startsWith('newpipe'),
-      );
-      if (token != _loadToken || _disposed) return;
-      _debug.record(
-        'stream.fallback',
-        level: DebugLevel.info,
-        details: <String, Object?>{
-          'song': song.id,
-          'source': fallback.source,
-          'itag': fallback.itag,
-          'mime': fallback.mimeType,
-          'host': fallback.uri.host,
-        },
-      );
-      final AudioSource source = await _sourceFor(song, fallback);
-      await _player.setAudioSource(source);
+
+      try {
+        final AudioSource source = await _sourceFor(song, stream);
+        await _player.setAudioSource(source);
+      } on Object catch (error, stack) {
+        if (token != _loadToken || _disposed) rethrow;
+        _debug.record(
+          'player.setAudioSource',
+          error: error,
+          stackTrace: stack,
+          details: <String, Object?>{
+            'song': song.id,
+            'source': stream.source,
+            'itag': stream.itag,
+            'mime': stream.mimeType,
+            'client': stream.uri.queryParameters['c'],
+            'signed': _hasSignature(stream.uri),
+          },
+        );
+        // Clear any stale/corrupt stream or cached file, then try an alternate
+        // backend once before surfacing a playback error.
+        await _resolver.invalidate(song.id);
+        await _cache?.deleteFor(song.id);
+        final ResolvedStream fallback = await _resolver.resolveStream(
+          song.id,
+          bypassCache: true,
+          skipNative: stream.source.startsWith('newpipe'),
+        );
+        if (token != _loadToken || _disposed) return;
+        _debug.record(
+          'stream.fallback',
+          level: DebugLevel.info,
+          details: <String, Object?>{
+            'song': song.id,
+            'source': fallback.source,
+            'itag': fallback.itag,
+            'mime': fallback.mimeType,
+            'host': fallback.uri.host,
+            'scheme': fallback.uri.scheme,
+            'client': fallback.uri.queryParameters['c'],
+            'queryKeys': fallback.uri.queryParameters.keys.join(','),
+            'signed': _hasSignature(fallback.uri),
+            'headerKeys': fallback.headers.keys.join(','),
+            'userAgent': fallback.headers['User-Agent'],
+          },
+        );
+        final AudioSource source = await _sourceFor(song, fallback);
+        await _player.setAudioSource(source);
+      }
+    } finally {
+      // A newer load may already own the flag; only clear our own attempt.
+      if (_settlingSourceToken == token) _settlingSourceToken = null;
     }
+  }
+
+  bool _hasSignature(Uri uri) {
+    final Map<String, String> query = uri.queryParameters;
+    return query.containsKey('sig') ||
+        query.containsKey('lsig') ||
+        query.containsKey('n') ||
+        query.containsKey('pot');
   }
 
   Future<AudioSource> _sourceFor(Song song, ResolvedStream stream) async {
@@ -442,6 +481,11 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
 
   void _onPlayerError(PlayerException error) {
     if (_disposed) return;
+    // A source that fails while another backend is still being tried is not a
+    // final failure; _load() surfaces the error only if every attempt fails.
+    final int? settlingToken = _settlingSourceToken;
+    final bool suppressed =
+        settlingToken != null && settlingToken == _loadToken;
     _debug.record(
       'player.error',
       error: error,
@@ -452,8 +496,10 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
         'code': error.code,
         'index': error.index,
         'positionSeconds': _state.position.inSeconds,
+        'suppressedByFallback': suppressed,
       },
     );
+    if (suppressed) return;
     _emit(
       _state.copyWith(
         phase: PlaybackPhase.error,

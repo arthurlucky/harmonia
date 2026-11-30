@@ -46,6 +46,9 @@ app.*.map.json
 *.g.dart
 *.freezed.dart
 
+# Playback debug reports may include device/track metadata. Keep them local.
+error/error-report.txt
+
 # Local secrets / scratch files — never commit these
 PLAN.md
 .env
