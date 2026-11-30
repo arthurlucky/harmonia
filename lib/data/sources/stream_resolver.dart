@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
 
@@ -32,6 +33,9 @@ class ResolvedStream {
     required this.expiresAt,
     required this.throttled,
     required this.source,
+    this.headers = const <String, String>{},
+    this.mimeType,
+    this.itag,
   });
 
   /// The URL handed to `just_audio`.
@@ -46,6 +50,16 @@ class ResolvedStream {
   /// Which extractor produced the URL, for diagnostics.
   final String source;
 
+  /// Headers the URL was minted for. YouTube rejects or throttles requests
+  /// whose `User-Agent` does not match the client that produced the URL.
+  final Map<String, String> headers;
+
+  /// Container MIME type, e.g. `audio/mp4` or `audio/webm`.
+  final String? mimeType;
+
+  /// YouTube itag of the selected rendition, when known.
+  final int? itag;
+
   /// True while the URL still has comfortable headroom before it expires.
   bool get isFresh =>
       expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 2)));
@@ -53,15 +67,20 @@ class ResolvedStream {
 
 /// Resolves a YouTube video id into a playable audio URL.
 ///
-/// Several independent extraction backends are tried in order and the first
-/// usable URL wins:
+/// The primary backend is NewPipe Extractor, running inside the Android host
+/// through a method channel. NewPipe performs the signature and `n`-parameter
+/// deciphering that raw InnerTube requests cannot do without a JavaScript
+/// runtime, and it reports which client minted the URL so the player can send
+/// the matching `User-Agent`. That combination is what keeps playback from
+/// stalling or returning 403 after the first megabyte.
+///
+/// Two Dart-only backends remain as safety nets for devices where the native
+/// extractor is unavailable (for example widget tests or a future non-Android
+/// build):
 ///
 /// 1. `youtube_explode_dart` with the music-friendly InnerTube clients
-///    (`ANDROID_MUSIC`, `ANDROID_VR`, `IOS`). These tend to return streams
-///    that are not throttled, which is what keeps playback smooth past the
-///    first megabyte.
-/// 2. A hand-rolled SDK-less `ANDROID` `player` request, kept as a safety net
-///    for tracks the extractor cannot parse.
+///    (`ANDROID_MUSIC`, `ANDROID_VR`, `IOS`).
+/// 2. A hand-rolled SDK-less `ANDROID` `player` request.
 ///
 /// Successful URLs are cached until shortly before they expire, and the next
 /// track in the queue can be prefetched in the background.
@@ -74,7 +93,12 @@ class StreamResolver {
   final yt.YoutubeExplode _youtube;
   final Map<String, ResolvedStream> _cache = <String, ResolvedStream>{};
 
-  static const Duration _attemptTimeout = Duration(seconds: 12);
+  static const MethodChannel _native = MethodChannel(
+    'com.arthurlucky.harmonia/streams',
+  );
+
+  static const Duration _attemptTimeout = Duration(seconds: 20);
+  static const Duration _nativeTimeout = Duration(seconds: 40);
   static const int _cacheLimit = 96;
 
   static const String _playerEndpoint =
@@ -132,7 +156,14 @@ class StreamResolver {
   }
 
   /// Drops every cached URL, e.g. after a network change.
-  void clearCache() => _cache.clear();
+  Future<void> clearCache() async {
+    _cache.clear();
+    try {
+      await _native.invokeMethod<void>('clearCache');
+    } on Object {
+      // The native host is optional (tests / other platforms).
+    }
+  }
 
   void close() {
     _http.close();
@@ -143,6 +174,18 @@ class StreamResolver {
 
   Future<ResolvedStream> _resolveOnce(String videoId) async {
     final List<String> problems = <String>[];
+
+    try {
+      final ResolvedStream? native = await _viaNative(videoId);
+      if (native != null) return native;
+      problems.add('newpipe: tidak ada audio');
+    } on MissingPluginException {
+      // Not running on the Android host (tests, other platforms).
+    } on PlatformException catch (error) {
+      problems.add('newpipe: ${error.message ?? error.code}');
+    } on Object catch (error) {
+      problems.add('newpipe: ${_short(error)}');
+    }
 
     for (final _ExplodeAttempt attempt in _explodeAttempts) {
       try {
@@ -165,6 +208,42 @@ class StreamResolver {
     throw StreamUnavailable(
       'Lagu ini tidak bisa diputar saat ini. Coba lagi atau pilih lagu lain.',
       details: problems.join(' | '),
+    );
+  }
+
+  Future<ResolvedStream?> _viaNative(String videoId) async {
+    final Map<Object?, Object?>? raw = await _native
+        .invokeMapMethod<Object?, Object?>('resolveAudio', <String, Object?>{
+          'videoId': videoId,
+        })
+        .timeout(_nativeTimeout);
+
+    if (raw == null) return null;
+    final String? url = raw['url'] as String?;
+    if (url == null || url.isEmpty) return null;
+
+    final Map<String, String> headers = <String, String>{};
+    final Object? rawHeaders = raw['headers'];
+    if (rawHeaders is Map) {
+      rawHeaders.forEach((Object? key, Object? value) {
+        if (key is String && value is String) headers[key] = value;
+      });
+    }
+
+    final int? expiresAtMs = (raw['expiresAt'] as num?)?.toInt();
+    final Uri uri = Uri.parse(url);
+    return ResolvedStream(
+      uri: uri,
+      expiresAt: expiresAtMs == null
+          ? DateTime.now().add(const Duration(minutes: 30))
+          : DateTime.fromMillisecondsSinceEpoch(expiresAtMs),
+      // NewPipe deciphers the n-parameter, so its URLs are not throttled even
+      // when the ratebypass marker is absent.
+      throttled: false,
+      source: raw['source'] as String? ?? 'newpipe',
+      headers: headers,
+      mimeType: raw['mimeType'] as String?,
+      itag: (raw['itag'] as num?)?.toInt(),
     );
   }
 
@@ -290,12 +369,16 @@ class StreamResolver {
           ((b['bitrate'] as num?) ?? 0).compareTo((a['bitrate'] as num?) ?? 0),
     );
 
-    final Uri uri = Uri.parse(audio.first['url']! as String);
+    final Map<String, Object?> best = audio.first;
+    final Uri uri = Uri.parse(best['url']! as String);
     return ResolvedStream(
       uri: uri,
       expiresAt: _expiryFrom(uri),
       throttled: uri.queryParameters['ratebypass'] != 'yes',
       source: 'player:ANDROID',
+      headers: const <String, String>{'User-Agent': _userAgent},
+      mimeType: best['mimeType'] as String?,
+      itag: (best['itag'] as num?)?.toInt(),
     );
   }
 

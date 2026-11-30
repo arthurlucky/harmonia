@@ -46,7 +46,6 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   PlaybackState _state = const PlaybackState();
   int _loadToken = 0;
   bool _disposed = false;
-  String? _previousCachedVideoId;
 
   Duration get _buffered => _player.bufferedPosition;
 
@@ -161,7 +160,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   @override
   Future<void> retry() async {
     if (_state.queue.isEmpty || _state.index < 0) return;
-    _resolver.clearCache();
+    await _resolver.clearCache();
     await _load(_state.index, autoplay: true);
   }
 
@@ -252,18 +251,18 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
       final ResolvedStream stream = await _resolver.resolveStream(song.id);
       if (token != _loadToken || _disposed) return;
 
-      // Clean up previous cached file if needed
-      if (_previousCachedVideoId != null && _cache != null) {
-        unawaited(_cache.deleteFor(_previousCachedVideoId!));
-      }
-      _previousCachedVideoId = song.id;
-
-      // Use cache if available
+      // Play a completed cache file if one exists, otherwise stream directly
+      // with the exact headers the URL was minted for.
       late final AudioSource source;
       if (_cache != null) {
-        source = await _cache.sourceFor(song.id, stream.uri);
+        source = await _cache.sourceFor(
+          song.id,
+          stream.uri,
+          headers: stream.headers,
+          mimeType: stream.mimeType,
+        );
       } else {
-        source = AudioSource.uri(stream.uri);
+        source = AudioSource.uri(stream.uri, headers: stream.headers);
       }
 
       await _player.setAudioSource(source);

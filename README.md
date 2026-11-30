@@ -2,9 +2,12 @@
 
 A YouTube Music client for Android, built with Flutter. Clean, fast, beautiful—with iOS 26-inspired Liquid Glass design.
 
-> **Status:** M7 — playback options: sleep timer, 0.75×–2× speed and Android
-> skip-silence, all in one glass sheet on Now Playing. M6 Liquid Glass and M5
-> multi-backend extraction remain in place.
+> **Status:** M8 — playback now extracts audio through NewPipe Extractor running
+> natively inside the Android host, the same stack used by mature Android music
+> clients. It deciphers YouTube signatures and the `n`-parameter, and the player
+> sends the exact `User-Agent` the URL was minted for, so tracks no longer stall
+> or return 403. M5–M7 reliability, Liquid Glass and playback options remain in
+> place.
 
 ## Downloads
 
@@ -40,15 +43,19 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
     headset buttons,
   - stream URLs resolved on demand, cached until they expire, and the next
     track prefetched in the background,
-  - **multi-backend extraction**: `youtube_explode_dart` with the
-    `ANDROID_MUSIC`, `ANDROID_VR` and `IOS` clients first, then an SDK-less
-    `ANDROID` `player` request as a safety net, preferring non-throttled
-    streams so playback does not stall after the first megabyte,
+  - **NewPipe Extractor** running natively in the Android host for stream
+    resolution: it handles signature and `n`-parameter deciphering (which raw
+    InnerTube clients cannot do without a JavaScript runtime) and reports the
+    `User-Agent` the URL was minted for, so playback does not 403 or stall,
+  - URLs are played directly with the matching headers, so seeking stays
+    responsive instead of waiting for a full download,
+  - `youtube_explode_dart` (`ANDROID_MUSIC`, `ANDROID_VR`, `IOS`) and a
+    SDK-less `ANDROID` player request remain as Dart-only safety nets,
   - automatic retry with backoff and a one-tap “Coba lagi” on failure,
   - **playback options** in a glass sheet: sleep timer (15/30/45/60 min) with a
     live countdown, 0.75×–2× speed and Android skip-silence,
-  - **audio caching with auto-delete** (keep last N files, clear quota at
-    startup),
+  - **audio cache directory** with startup quota cleanup and partial-file
+    sweep, ready for the M9 offline-download feature,
   - **word-synced karaoke lyrics** via BiniLyrics (LyricsPlus) + LRCLIB fallback
     with syllable-level highlighting and customizable time offset.
 - Local storage (sembast, reactive): liked songs, play history, local
@@ -119,7 +126,8 @@ network.
 | M5 | Multi-backend stream extraction, retry, next-track prefetch ✅ |
 | M6 | Liquid Glass rollout + ambient now-playing ✅ |
 | M7 | Sleep timer, playback speed, skip-silence ✅ |
-| M8 | Offline downloads, 10-band equalizer, listening recap |
+| M8 | NewPipe stream extraction + header-correct playback ✅ |
+| M9 | Offline downloads, 10-band equalizer, listening recap |
 
 ## Legal
 
@@ -127,6 +135,9 @@ Harmonia is an unofficial client and is not affiliated with, endorsed by, or
 sponsored by Google or YouTube. Streaming content through unofficial APIs is
 against the YouTube Terms of Service, so this project is for personal,
 educational use and cannot be distributed on Google Play.
+
+Stream extraction uses [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor),
+which is licensed under GPLv3. The rest of Harmonia is MIT.
 
 ## License
 

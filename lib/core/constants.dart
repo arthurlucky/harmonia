@@ -7,7 +7,7 @@ library;
 abstract final class AppInfo {
   static const String name = 'Harmonia';
   static const String tagline = 'music, uninterrupted';
-  static const String version = '0.7.0';
-  static const String milestone = 'M7';
+  static const String version = '0.8.0';
+  static const String milestone = 'M8';
   static const String repository = 'https://github.com/arthurlucky/harmonia';
 }

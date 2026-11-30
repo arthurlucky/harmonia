@@ -2,6 +2,9 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // NewPipe Extractor (the same extraction stack used by mature Android
+        // music clients) is published through JitPack.
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
