@@ -108,13 +108,30 @@ class StreamResolver {
       'com.google.android.youtube/$_clientVersion (Linux; U; Android 11) gzip';
 
   static final List<_ExplodeAttempt> _explodeAttempts = <_ExplodeAttempt>[
-    const _ExplodeAttempt('ANDROID_MUSIC', <yt.YoutubeApiClient>[
-      yt.YoutubeApiClient.androidMusic,
-    ]),
-    const _ExplodeAttempt('ANDROID_VR', <yt.YoutubeApiClient>[
-      yt.YoutubeApiClient.androidVr,
-    ]),
-    _ExplodeAttempt('IOS', <yt.YoutubeApiClient>[yt.YoutubeApiClient.ios]),
+    const _ExplodeAttempt(
+      'ANDROID_MUSIC',
+      <yt.YoutubeApiClient>[yt.YoutubeApiClient.androidMusic],
+      <String, String>{
+        'User-Agent':
+            'com.google.android.apps.youtube.music/7.16.53 (Linux; U; Android 11) gzip',
+      },
+    ),
+    const _ExplodeAttempt(
+      'ANDROID_VR',
+      <yt.YoutubeApiClient>[yt.YoutubeApiClient.androidVr],
+      <String, String>{
+        'User-Agent':
+            'com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+      },
+    ),
+    _ExplodeAttempt(
+      'IOS',
+      <yt.YoutubeApiClient>[yt.YoutubeApiClient.ios],
+      const <String, String>{
+        'User-Agent':
+            'com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)',
+      },
+    ),
   ];
 
   /// Resolves [videoId] into a playable URL, retrying transient failures once.
@@ -122,14 +139,23 @@ class StreamResolver {
       (await resolveStream(videoId)).uri;
 
   /// Like [resolve], but keeps the extra metadata.
-  Future<ResolvedStream> resolveStream(String videoId) async {
-    final ResolvedStream? cached = _cache[videoId];
-    if (cached != null && cached.isFresh) return cached;
+  Future<ResolvedStream> resolveStream(
+    String videoId, {
+    bool bypassCache = false,
+    bool skipNative = false,
+  }) async {
+    if (!bypassCache) {
+      final ResolvedStream? cached = _cache[videoId];
+      if (cached != null && cached.isFresh) return cached;
+    }
 
     StreamUnavailable? lastError;
     for (int attempt = 1; attempt <= 2; attempt++) {
       try {
-        final ResolvedStream stream = await _resolveOnce(videoId);
+        final ResolvedStream stream = await _resolveOnce(
+          videoId,
+          skipNative: skipNative,
+        );
         _remember(videoId, stream);
         return stream;
       } on StreamUnavailable catch (error) {
@@ -155,6 +181,18 @@ class StreamResolver {
     }
   }
 
+  /// Drops cached stream metadata for a single [videoId].
+  Future<void> invalidate(String videoId) async {
+    _cache.remove(videoId);
+    try {
+      await _native.invokeMethod<void>('invalidate', <String, Object?>{
+        'videoId': videoId,
+      });
+    } on Object {
+      // The native host is optional (tests / other platforms).
+    }
+  }
+
   /// Drops every cached URL, e.g. after a network change.
   Future<void> clearCache() async {
     _cache.clear();
@@ -172,19 +210,24 @@ class StreamResolver {
 
   // ------------------------------------------------------------- extraction
 
-  Future<ResolvedStream> _resolveOnce(String videoId) async {
+  Future<ResolvedStream> _resolveOnce(
+    String videoId, {
+    bool skipNative = false,
+  }) async {
     final List<String> problems = <String>[];
 
-    try {
-      final ResolvedStream? native = await _viaNative(videoId);
-      if (native != null) return native;
-      problems.add('newpipe: tidak ada audio');
-    } on MissingPluginException {
-      // Not running on the Android host (tests, other platforms).
-    } on PlatformException catch (error) {
-      problems.add('newpipe: ${error.message ?? error.code}');
-    } on Object catch (error) {
-      problems.add('newpipe: ${_short(error)}');
+    if (!skipNative) {
+      try {
+        final ResolvedStream? native = await _viaNative(videoId);
+        if (native != null) return native;
+        problems.add('newpipe: tidak ada audio');
+      } on MissingPluginException {
+        // Not running on the Android host (tests, other platforms).
+      } on PlatformException catch (error) {
+        problems.add('newpipe: ${error.message ?? error.code}');
+      } on Object catch (error) {
+        problems.add('newpipe: ${_short(error)}');
+      }
     }
 
     for (final _ExplodeAttempt attempt in _explodeAttempts) {
@@ -276,6 +319,7 @@ class StreamResolver {
       expiresAt: _expiryFrom(best.url),
       throttled: best.isThrottled,
       source: 'explode:${attempt.label}',
+      headers: attempt.headers,
     );
   }
 
@@ -419,8 +463,9 @@ class StreamResolver {
 }
 
 class _ExplodeAttempt {
-  const _ExplodeAttempt(this.label, this.clients);
+  const _ExplodeAttempt(this.label, this.clients, this.headers);
 
   final String label;
   final List<yt.YoutubeApiClient> clients;
+  final Map<String, String> headers;
 }

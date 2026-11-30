@@ -248,24 +248,8 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     mediaItem.add(_mediaItem(song));
 
     try {
-      final ResolvedStream stream = await _resolver.resolveStream(song.id);
+      await _prepareSource(song, token);
       if (token != _loadToken || _disposed) return;
-
-      // Play a completed cache file if one exists, otherwise stream directly
-      // with the exact headers the URL was minted for.
-      late final AudioSource source;
-      if (_cache != null) {
-        source = await _cache.sourceFor(
-          song.id,
-          stream.uri,
-          headers: stream.headers,
-          mimeType: stream.mimeType,
-        );
-      } else {
-        source = AudioSource.uri(stream.uri, headers: stream.headers);
-      }
-
-      await _player.setAudioSource(source);
       await _player.setSpeed(_state.speed);
       if (token != _loadToken || _disposed) return;
       _emit(
@@ -287,6 +271,43 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
         ),
       );
     }
+  }
+
+  Future<void> _prepareSource(Song song, int token) async {
+    final ResolvedStream stream = await _resolver.resolveStream(song.id);
+    if (token != _loadToken || _disposed) return;
+
+    try {
+      final AudioSource source = await _sourceFor(song, stream);
+      await _player.setAudioSource(source);
+    } on Object {
+      if (token != _loadToken || _disposed) rethrow;
+      // Clear any stale/corrupt stream or cached file, then try an alternate
+      // backend once before surfacing a playback error.
+      await _resolver.invalidate(song.id);
+      await _cache?.deleteFor(song.id);
+      final ResolvedStream fallback = await _resolver.resolveStream(
+        song.id,
+        bypassCache: true,
+        skipNative: stream.source.startsWith('newpipe'),
+      );
+      if (token != _loadToken || _disposed) return;
+      final AudioSource source = await _sourceFor(song, fallback);
+      await _player.setAudioSource(source);
+    }
+  }
+
+  Future<AudioSource> _sourceFor(Song song, ResolvedStream stream) async {
+    final AudioCache? cache = _cache;
+    if (cache != null) {
+      return cache.sourceFor(
+        song.id,
+        stream.uri,
+        headers: stream.headers,
+        mimeType: stream.mimeType,
+      );
+    }
+    return AudioSource.uri(stream.uri, headers: stream.headers);
   }
 
   Future<void> _prefetchNext(int index) async {
