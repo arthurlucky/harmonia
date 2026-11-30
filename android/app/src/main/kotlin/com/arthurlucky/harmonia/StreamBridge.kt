@@ -73,7 +73,7 @@ class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
                                 result.error(
                                     "resolve_failed",
                                     error.message ?: error.javaClass.simpleName,
-                                    null,
+                                    error.javaClass.name,
                                 )
                             }
                         }

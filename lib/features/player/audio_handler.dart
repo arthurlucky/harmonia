@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart' as audio;
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../../core/debug_log.dart';
 import '../../data/models/song.dart';
 import '../../data/sources/audio_cache.dart';
 import '../../data/sources/stream_resolver.dart';
@@ -22,11 +23,14 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     AudioPlayer? player,
     StreamResolver? resolver,
     AudioCache? cache,
+    DebugLog? debugLog,
   })  : _player = player ?? AudioPlayer(),
         _resolver = resolver ?? StreamResolver(),
-        _cache = cache {
+        _cache = cache,
+        _debug = debugLog ?? DebugLog.instance {
     unawaited(_configureSession());
     _player.playerStateStream.listen(_onPlayerState);
+    _errorSubscription = _player.errorStream.listen(_onPlayerError);
     _player.positionStream.listen((Duration position) {
       if (!_worthEmitting(position)) return;
       _emit(_state.copyWith(position: position, buffered: _buffered));
@@ -40,8 +44,10 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   final AudioPlayer _player;
   final StreamResolver _resolver;
   final AudioCache? _cache;
+  final DebugLog _debug;
   final StreamController<PlaybackState> _changes =
       StreamController<PlaybackState>.broadcast();
+  StreamSubscription<PlayerException>? _errorSubscription;
 
   PlaybackState _state = const PlaybackState();
   int _loadToken = 0;
@@ -92,7 +98,14 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     if (_state.phase == PlaybackPhase.completed) {
       await _player.seek(Duration.zero);
     }
-    await _player.play();
+    // just_audio's play() future completes only when playback is paused or
+    // stopped, so awaiting it would delay the state update. Errors are handled
+    // through the future and the player's error stream.
+    unawaited(
+      _player.play().catchError((Object error, StackTrace stack) {
+        _onPlayFailure(error, stack, _loadToken);
+      }),
+    );
     _emit(_state.copyWith(playing: true, clearError: true));
   }
 
@@ -160,6 +173,14 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   @override
   Future<void> retry() async {
     if (_state.queue.isEmpty || _state.index < 0) return;
+    _debug.record(
+      'playback.retry',
+      level: DebugLevel.info,
+      details: <String, Object?>{
+        'song': _state.song?.id,
+        'title': _state.song?.title,
+      },
+    );
     await _resolver.clearCache();
     await _load(_state.index, autoplay: true);
   }
@@ -168,6 +189,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   Future<void> disposeEngine() async {
     _disposed = true;
     _loadToken++;
+    await _errorSubscription?.cancel();
     await _changes.close();
     await _player.dispose();
     _resolver.close();
@@ -226,7 +248,8 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
     try {
       final AudioSession session = await AudioSession.instance;
       await session.configure(const AudioSessionConfiguration.music());
-    } on Object {
+    } on Object catch (error) {
+      _debug.record('audio_session', error: error, level: DebugLevel.warning);
       // Without a session we still get default focus handling from just_audio.
     }
   }
@@ -246,6 +269,17 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
       ),
     );
     mediaItem.add(_mediaItem(song));
+    _debug.record(
+      'playback.load',
+      level: DebugLevel.info,
+      details: <String, Object?>{
+        'song': song.id,
+        'title': song.title,
+        'index': index,
+        'queue': _state.queue.length,
+        'autoplay': autoplay,
+      },
+    );
 
     try {
       await _prepareSource(song, token);
@@ -259,10 +293,28 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
           playing: autoplay,
         ),
       );
-      if (autoplay) await _player.play();
+      if (autoplay) {
+        // Do not await play(): its future only completes when playback pauses.
+        unawaited(
+          _player.play().catchError((Object error, StackTrace stack) {
+            _onPlayFailure(error, stack, token);
+          }),
+        );
+      }
       unawaited(_prefetchNext(index));
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       if (token != _loadToken || _disposed) return;
+      _debug.record(
+        'playback.failed',
+        error: error,
+        stackTrace: stack,
+        details: <String, Object?>{
+          'song': song.id,
+          'title': song.title,
+          'index': index,
+          'phase': _state.phase.name,
+        },
+      );
       _emit(
         _state.copyWith(
           phase: PlaybackPhase.error,
@@ -276,12 +328,35 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   Future<void> _prepareSource(Song song, int token) async {
     final ResolvedStream stream = await _resolver.resolveStream(song.id);
     if (token != _loadToken || _disposed) return;
+    _debug.record(
+      'stream.resolved',
+      level: DebugLevel.info,
+      details: <String, Object?>{
+        'song': song.id,
+        'source': stream.source,
+        'itag': stream.itag,
+        'mime': stream.mimeType,
+        'host': stream.uri.host,
+        'headerKeys': stream.headers.keys.join(','),
+      },
+    );
 
     try {
       final AudioSource source = await _sourceFor(song, stream);
       await _player.setAudioSource(source);
-    } on Object {
+    } on Object catch (error, stack) {
       if (token != _loadToken || _disposed) rethrow;
+      _debug.record(
+        'player.setAudioSource',
+        error: error,
+        stackTrace: stack,
+        details: <String, Object?>{
+          'song': song.id,
+          'source': stream.source,
+          'itag': stream.itag,
+          'mime': stream.mimeType,
+        },
+      );
       // Clear any stale/corrupt stream or cached file, then try an alternate
       // backend once before surfacing a playback error.
       await _resolver.invalidate(song.id);
@@ -292,6 +367,17 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
         skipNative: stream.source.startsWith('newpipe'),
       );
       if (token != _loadToken || _disposed) return;
+      _debug.record(
+        'stream.fallback',
+        level: DebugLevel.info,
+        details: <String, Object?>{
+          'song': song.id,
+          'source': fallback.source,
+          'itag': fallback.itag,
+          'mime': fallback.mimeType,
+          'host': fallback.uri.host,
+        },
+      );
       final AudioSource source = await _sourceFor(song, fallback);
       await _player.setAudioSource(source);
     }
@@ -347,7 +433,57 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
 
   Future<void> _restart() async {
     await _player.seek(Duration.zero);
-    await _player.play();
+    unawaited(
+      _player.play().catchError((Object error, StackTrace stack) {
+        _onPlayFailure(error, stack, _loadToken);
+      }),
+    );
+  }
+
+  void _onPlayerError(PlayerException error) {
+    if (_disposed) return;
+    _debug.record(
+      'player.error',
+      error: error,
+      details: <String, Object?>{
+        'song': _state.song?.id,
+        'title': _state.song?.title,
+        'phase': _state.phase.name,
+        'code': error.code,
+        'index': error.index,
+        'positionSeconds': _state.position.inSeconds,
+      },
+    );
+    _emit(
+      _state.copyWith(
+        phase: PlaybackPhase.error,
+        playing: false,
+        error: _describe(error),
+      ),
+    );
+  }
+
+  void _onPlayFailure(Object error, StackTrace stack, int token) {
+    if (_disposed || token != _loadToken) return;
+    if (error is PlayerInterruptedException) return;
+    _debug.record(
+      'player.play',
+      error: error,
+      stackTrace: stack,
+      details: <String, Object?>{
+        'song': _state.song?.id,
+        'title': _state.song?.title,
+        'phase': _state.phase.name,
+        'positionSeconds': _state.position.inSeconds,
+      },
+    );
+    _emit(
+      _state.copyWith(
+        phase: PlaybackPhase.error,
+        playing: false,
+        error: _describe(error),
+      ),
+    );
   }
 
   Future<void> _advance() async {

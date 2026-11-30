@@ -224,7 +224,10 @@ class StreamResolver {
       } on MissingPluginException {
         // Not running on the Android host (tests, other platforms).
       } on PlatformException catch (error) {
-        problems.add('newpipe: ${error.message ?? error.code}');
+        final String detail = error.details == null
+            ? ''
+            : ' [${error.details}]';
+        problems.add('newpipe: ${error.message ?? error.code}$detail');
       } on Object catch (error) {
         problems.add('newpipe: ${_short(error)}');
       }

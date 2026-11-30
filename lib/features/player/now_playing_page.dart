@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/liquid_glass.dart';
 import '../../app/theme.dart';
+import '../../core/debug_log.dart';
 import '../../data/models/song.dart';
 import '../../data/repositories/library_repository.dart';
+import '../../shared/debug_report.dart';
 import '../../shared/widgets/artwork.dart';
 import 'playback_controller.dart';
 import 'sleep_timer.dart';
@@ -282,40 +284,69 @@ class NowPlayingPage extends ConsumerWidget {
                 height: 28,
                 child: Center(
                   child: playback.error != null
-                      ? Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            Flexible(
-                              child: Text(
-                                playback.error!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFFE08A8A),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            InkWell(
-                              onTap: controller.retry,
-                              borderRadius: BorderRadius.circular(8),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                child: Text(
-                                  'Coba lagi',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: HarmoniaColors.accent,
+                      ? ListenableBuilder(
+                          listenable: DebugLog.instance,
+                          builder: (BuildContext context, Widget? child) {
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Flexible(
+                                  child: Text(
+                                    playback.error!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFFE08A8A),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
+                                const SizedBox(width: 6),
+                                InkWell(
+                                  onTap: controller.retry,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    child: Text(
+                                      'Coba lagi',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: HarmoniaColors.accent,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (DebugLog.instance.enabled) ...<Widget>[
+                                  const SizedBox(width: 2),
+                                  IconButton(
+                                    tooltip: 'Salin detail error',
+                                    onPressed: () => unawaited(
+                                      copyDebugReport(
+                                        context,
+                                        contextLabel:
+                                            'Now Playing · ${song.title}',
+                                      ),
+                                    ),
+                                    constraints:
+                                        BoxConstraints.tightFor(
+                                          width: 28,
+                                          height: 28,
+                                        ),
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(
+                                      Icons.copy_rounded,
+                                      size: 14,
+                                      color: HarmoniaColors.accent,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
                         )
                       : Text(
                           playback.queue.length > 1

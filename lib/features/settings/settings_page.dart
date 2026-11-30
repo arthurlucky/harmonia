@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../core/constants.dart';
+import '../../core/debug_log.dart';
 import '../../core/format.dart';
 import '../../data/db/store_provider.dart';
 import '../../data/repositories/library_repository.dart';
+import '../../shared/debug_report.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -87,6 +89,29 @@ class SettingsPage extends ConsumerWidget {
     controller.dispose();
   }
 
+  Future<void> _setDebugMode(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, Object?> prefs,
+    bool value,
+  ) async {
+    await ref.read(localStoreProvider).writeSetting(<String, Object?>{
+      ...prefs,
+      'debugMode': value,
+    });
+    DebugLog.instance.setEnabled(value);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          value
+              ? 'Mode debug aktif. Ulangi pemutaran yang gagal.'
+              : 'Mode debug nonaktif.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
@@ -129,6 +154,98 @@ class SettingsPage extends ConsumerWidget {
             },
           ),
           const Divider(height: 32),
+          const _SectionLabel('Diagnostik'),
+          StreamBuilder<Map<String, Object?>>(
+            stream: ref.watch(localStoreProvider).watchSettings(),
+            builder: (
+              BuildContext context,
+              AsyncSnapshot<Map<String, Object?>> snapshot,
+            ) {
+              final Map<String, Object?> prefs =
+                  snapshot.data ?? <String, Object?>{};
+              final bool debug = prefs['debugMode'] as bool? ?? false;
+              return ListenableBuilder(
+                listenable: DebugLog.instance,
+                builder: (BuildContext context, Widget? child) {
+                  final DebugLog log = DebugLog.instance;
+                  return Column(
+                    children: <Widget>[
+                      SwitchListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 4,
+                        ),
+                        title: const Text(
+                          'Mode debug',
+                          style: TextStyle(fontSize: 14.5),
+                        ),
+                        subtitle: const Text(
+                          'Merekam detail error pemutaran untuk dilaporkan.',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        value: debug,
+                        onChanged: (bool? value) => unawaited(
+                          _setDebugMode(context, ref, prefs, value ?? false),
+                        ),
+                      ),
+                      ListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 20),
+                        leading: const Icon(Icons.copy_rounded, size: 20),
+                        title: const Text(
+                          'Salin laporan debug',
+                          style: TextStyle(fontSize: 14.5),
+                        ),
+                        subtitle: Text(
+                          log.hasEntries
+                              ? '${log.count} catatan · URL dan token '
+                                    'disamarkan'
+                              : 'Belum ada catatan',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        enabled: log.hasEntries,
+                        onTap: log.hasEntries
+                            ? () => unawaited(
+                                copyDebugReport(
+                                  context,
+                                  contextLabel: 'Pengaturan · Diagnostik',
+                                ),
+                              )
+                            : null,
+                      ),
+                      ListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 20),
+                        leading: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                        ),
+                        title: const Text(
+                          'Hapus laporan debug',
+                          style: TextStyle(fontSize: 14.5),
+                        ),
+                        enabled: log.hasEntries,
+                        onTap: log.hasEntries ? log.clear : null,
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(20, 2, 20, 8),
+                        child: Text(
+                          'Laporan hanya disimpan di perangkat. Salin lalu '
+                          'tempel ke folder error/ di proyek.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.5,
+                            color: HarmoniaColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+          const Divider(height: 32),
           const _SectionLabel('Lirik'),
           StreamBuilder<Map<String, Object?>>(
             stream: ref.watch(localStoreProvider).watchSettings(),
@@ -162,7 +279,7 @@ class SettingsPage extends ConsumerWidget {
           ),
           const _InfoTile(
             label: 'Mesin audio',
-            value: 'just_audio + audio_service · M7',
+            value: 'just_audio + audio_service · M8.2',
           ),
           const _InfoTile(label: 'Repository', value: AppInfo.repository),
           const Divider(height: 32),

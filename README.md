@@ -2,12 +2,10 @@
 
 A YouTube Music client for Android, built with Flutter. Clean, fast, beautiful—with iOS 26-inspired Liquid Glass design.
 
-> **Status:** M8 — playback now extracts audio through NewPipe Extractor running
-> natively inside the Android host, the same stack used by mature Android music
-> clients. It deciphers YouTube signatures and the `n`-parameter, and the player
-> sends the exact `User-Agent` the URL was minted for, so tracks no longer stall
-> or return 403. M5–M7 reliability, Liquid Glass and playback options remain in
-> place.
+> **Status:** M8.2 — debug mode: turn it on in Settings, reproduce a playback
+> failure, then copy the sanitized report and save it under `error/` for
+> analysis. M8 NewPipe extraction, M5–M7 reliability, Liquid Glass and playback
+> options remain in place.
 
 ## Downloads
 
@@ -58,6 +56,10 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
     sweep, ready for the M9 offline-download feature,
   - **word-synced karaoke lyrics** via BiniLyrics (LyricsPlus) + LRCLIB fallback
     with syllable-level highlighting and customizable time offset.
+- **Debug mode** (Settings → Diagnostik): records resolver backend, stream
+  `itag`/MIME, header names and player errors. When a track fails, tap the copy
+  icon next to “Coba lagi” (or Settings → Salin laporan debug), then save the
+  text under `error/`. Signed URLs, query strings and tokens are redacted.
 - Local storage (sembast, reactive): liked songs, play history, local
   playlists, search history.
 - Material 3 dark theme with a custom gold/violet palette.
@@ -72,6 +74,21 @@ Tags matching `v*` also publish a GitHub Release with the same APKs attached —
   expires mid-playback will need a manual replay.
 - Only progressive audio (`itag` 140/251 style) is used — no high-bitrate
   premium streams, since no account is involved.
+
+## Debug mode
+
+Playback diagnostics are off by default. To capture a failure:
+
+1. Open **Pengaturan → Diagnostik** and enable **Mode debug**.
+2. Reproduce the playback error.
+3. Tap the copy icon next to **Coba lagi** on Now Playing, or use
+   **Pengaturan → Salin laporan debug**.
+4. Paste the text into a file such as `error/playback-2026-11-30.txt`.
+
+The report contains the app version, platform, resolver backend, `itag`/MIME,
+header names and the player error. Signed stream URLs, query strings, tokens
+and secret header values are redacted before they reach the buffer. Reports
+stay in memory on the device; nothing is uploaded.
 
 ## Build locally
 
@@ -90,7 +107,7 @@ Requires Flutter 3.41.9 (Dart 3.11) and JDK 17.
 lib/
 ├── main.dart              app entry: audio service, database
 ├── app/                   app widget, router, shell, theme
-├── core/                  constants, formatting, JSON cache
+├── core/                  constants, formatting, JSON cache, debug log
 ├── data/
 │   ├── db/                sembast store + provider
 │   ├── models/            Song, MediaCard/MediaShelf, PlaylistSummary
@@ -127,6 +144,7 @@ network.
 | M6 | Liquid Glass rollout + ambient now-playing ✅ |
 | M7 | Sleep timer, playback speed, skip-silence ✅ |
 | M8 | NewPipe stream extraction + header-correct playback ✅ |
+| M8.2 | Debug mode with sanitized, copyable playback reports ✅ |
 | M9 | Offline downloads, 10-band equalizer, listening recap |
 
 ## Legal
