@@ -23,7 +23,6 @@ import 'lyrics_options_sheet.dart';
 import 'lyrics_view.dart';
 import 'now_playing_mode.dart';
 import 'playback_controller.dart';
-import 'playback_engine.dart';
 import 'playback_options_sheet.dart';
 import 'queue_panel.dart';
 import 'sleep_timer.dart';
@@ -94,7 +93,7 @@ class NowPlayingPage extends ConsumerWidget {
                       fit: StackFit.expand,
                       children: <Widget>[
                         ...previous,
-                        if (current != null) current,
+                        ?current,
                       ],
                     ),
                 transitionBuilder: (Widget child, Animation<double> animation) {

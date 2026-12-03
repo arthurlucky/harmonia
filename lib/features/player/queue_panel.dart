@@ -13,7 +13,6 @@ import '../../data/models/song.dart';
 import '../../shared/widgets/artwork.dart';
 import '../../shared/widgets/ios_widgets.dart';
 import 'playback_controller.dart';
-import 'playback_engine.dart';
 import 'playback_options_sheet.dart';
 import 'song_options_sheet.dart';
 
@@ -82,7 +81,7 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
           rest.removeAt(playback.index);
         }
         rest.shuffle();
-        _controller.reorder(<Song>[if (current != null) current, ...rest]);
+        _controller.reorder(<Song>[?current, ...rest]);
       case _SortMode.reverse:
         _controller.reorder(queue.reversed.toList());
       case _SortMode.title:

@@ -10,7 +10,6 @@ import '../../data/models/audio_quality.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../shared/widgets/ios_widgets.dart';
 import 'playback_controller.dart';
-import 'playback_engine.dart';
 import 'sleep_timer.dart';
 
 /// Saves [quality] and tells the player to use it for upcoming tracks.

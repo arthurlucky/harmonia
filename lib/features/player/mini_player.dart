@@ -14,7 +14,6 @@ import '../../data/models/song.dart';
 import '../../data/repositories/library_repository.dart';
 import '../../shared/widgets/artwork.dart';
 import 'playback_controller.dart';
-import 'playback_engine.dart';
 
 /// Persistent "now playing" pill shown above the tab bar.
 ///

@@ -14,7 +14,6 @@ import '../../data/repositories/settings_repository.dart';
 import '../../data/sources/lyrics_translator.dart';
 import 'lyrics_options_sheet.dart';
 import 'playback_controller.dart';
-import 'playback_engine.dart';
 
 /// Gaps between sung lines at least this long get a progress indicator.
 const Duration _kIntervalMin = Duration(seconds: 6);
