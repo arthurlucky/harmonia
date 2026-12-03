@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/ios_icons.dart';
 import '../../app/theme.dart';
 import '../../data/models/media.dart';
 import 'artwork.dart';
@@ -20,13 +21,13 @@ class MediaCardTile extends StatelessWidget {
   IconData get _icon {
     switch (card.kind) {
       case MediaKind.artist:
-        return Icons.person_rounded;
+        return AppIcons.person;
       case MediaKind.playlist:
-        return Icons.queue_music_rounded;
+        return AppIcons.library;
       case MediaKind.album:
       case MediaKind.song:
       case MediaKind.unknown:
-        return Icons.album_rounded;
+        return AppIcons.album;
     }
   }
 

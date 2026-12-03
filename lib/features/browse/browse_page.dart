@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/ios_icons.dart';
 import '../../app/theme.dart';
 import '../../data/models/media.dart';
 import '../../data/models/song.dart';
@@ -32,7 +33,7 @@ class BrowsePage extends ConsumerWidget {
               context.go('/');
             }
           },
-          icon: const Icon(Icons.arrow_back_rounded, size: 22),
+          icon: const Icon(AppIcons.back, size: 22),
         ),
         title: const Text('Jelajahi', style: TextStyle(fontSize: 15)),
       ),
@@ -74,7 +75,7 @@ class _BrowseBody extends ConsumerWidget {
                 imageUrl: page.imageUrl,
                 size: 124,
                 radius: 14,
-                icon: Icons.album_rounded,
+                icon: AppIcons.album,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -144,8 +145,8 @@ class _BrowseBody extends ConsumerWidget {
                 FilledButton.icon(
                   onPressed: () => ref
                       .read(playbackControllerProvider.notifier)
-                      .playAll(page.tracks),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                      .playAll(page.tracks, label: page.title),
+                  icon: const Icon(AppIcons.play, size: 22),
                   label: const Text('Putar semua'),
                   style: FilledButton.styleFrom(
                     backgroundColor: HarmoniaColors.accent,
@@ -159,9 +160,9 @@ class _BrowseBody extends ConsumerWidget {
                       ..shuffle();
                     ref
                         .read(playbackControllerProvider.notifier)
-                        .playAll(shuffled);
+                        .playAll(shuffled, label: page.title);
                   },
-                  icon: const Icon(Icons.shuffle_rounded, size: 18),
+                  icon: const Icon(AppIcons.shuffle, size: 18),
                   label: const Text('Acak'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
@@ -177,7 +178,7 @@ class _BrowseBody extends ConsumerWidget {
             isCurrent: playback.song?.id == page.tracks[i].id,
             onTap: () => ref
                 .read(playbackControllerProvider.notifier)
-                .playAll(page.tracks, startIndex: i),
+                .playAll(page.tracks, startIndex: i, label: page.title),
           ),
         for (final MediaShelf shelf in page.shelves)
           ShelfView(
@@ -185,7 +186,7 @@ class _BrowseBody extends ConsumerWidget {
             currentSongId: playback.song?.id,
             onPlay: (List<Song> songs, int index) => ref
                 .read(playbackControllerProvider.notifier)
-                .playAll(songs, startIndex: index),
+                .playAll(songs, startIndex: index, label: shelf.title),
             onOpen: (MediaCard card) => context.push('/browse/${card.id}'),
           ),
       ],
@@ -205,13 +206,13 @@ class _BrowseError extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         EmptyState(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.offline,
           title: 'Tidak bisa memuat halaman ini',
           message: message,
         ),
         TextButton.icon(
           onPressed: onRetry,
-          icon: const Icon(Icons.refresh_rounded, size: 18),
+          icon: const Icon(AppIcons.refresh, size: 18),
           label: const Text('Coba lagi'),
         ),
       ],

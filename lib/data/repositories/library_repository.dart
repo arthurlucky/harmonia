@@ -39,6 +39,20 @@ class LibraryRepository {
   Future<void> addToPlaylist(int playlistId, Song song) =>
       _store.addToPlaylist(playlistId, song);
 
+  Future<int> addAllToPlaylist(int playlistId, List<Song> songs) =>
+      _store.addAllToPlaylist(playlistId, songs);
+
+  Future<int> importPlaylist(String name, List<Song> songs) =>
+      _store.importPlaylist(name, songs);
+
+  Future<void> renamePlaylist(int id, String name) =>
+      _store.renamePlaylist(id, name);
+
+  Future<List<Song>> playlistSongsOnce(int playlistId) =>
+      _store.playlistSongsOnce(playlistId);
+
+  Future<List<Song>> likedSongsOnce() => _store.likedSongsOnce();
+
   Stream<List<String>> watchSearchHistory({int limit = 8}) =>
       _store.watchSearchHistory(limit: limit);
 

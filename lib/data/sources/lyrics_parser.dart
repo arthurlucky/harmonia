@@ -43,6 +43,10 @@ abstract final class LyricsParser {
       final List<Map<String, Object?>> segments = groups[key]!;
       final List<LyricWord> words = <LyricWord>[];
       final StringBuffer text = StringBuffer();
+      final Object? firstElement = segments.first['element'];
+      final String agentId = firstElement is Map
+          ? (firstElement['singer']?.toString() ?? '')
+          : '';
       for (int i = 0; i < segments.length; i++) {
         final Map<String, Object?> segment = segments[i];
         final String piece = segment['text']?.toString() ?? '';
@@ -69,6 +73,7 @@ abstract final class LyricsParser {
           end: words.last.end,
           text: label,
           words: List<LyricWord>.unmodifiable(words),
+          agent: agentId.isEmpty ? null : agentId,
         ),
       );
     }
@@ -100,6 +105,7 @@ abstract final class LyricsParser {
     String raw, {
     String? title,
     String? artist,
+    LyricsSource source = LyricsSource.lrcLib,
   }) {
     final RegExp stamp = RegExp(r'\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]');
     final List<LyricLine> lines = <LyricLine>[];
@@ -158,10 +164,78 @@ abstract final class LyricsParser {
 
     return Lyrics(
       lines: List<LyricLine>.unmodifiable(withEnds),
-      source: LyricsSource.lrcLib,
+      source: source,
       title: title,
       artist: artist,
     );
+  }
+
+  /// Untimed lyrics: one line per non-empty row, all with a zero start, so
+  /// `Lyrics.isSynced` is false and the UI shows them as static text.
+  static Lyrics? fromPlain(
+    String raw, {
+    String? title,
+    String? artist,
+    LyricsSource source = LyricsSource.lrcLib,
+  }) {
+    final List<LyricLine> lines = <LyricLine>[];
+    for (final String row in raw.split('\n')) {
+      final String text = _tidy(row);
+      if (text.isEmpty) continue;
+      lines.add(
+        LyricLine(start: Duration.zero, end: Duration.zero, text: text),
+      );
+    }
+    if (lines.isEmpty) return null;
+    return Lyrics(
+      lines: List<LyricLine>.unmodifiable(lines),
+      source: source,
+      title: title,
+      artist: artist,
+    );
+  }
+
+  /// Parses text a user typed or pasted: LRC when it carries `[mm:ss]`
+  /// timestamps, plain lyrics otherwise.
+  static Lyrics? parseUserText(String raw, {String? title, String? artist}) {
+    final RegExp stamp = RegExp(r'\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]');
+    if (stamp.hasMatch(raw)) {
+      return fromLrc(
+        raw,
+        title: title,
+        artist: artist,
+        source: LyricsSource.custom,
+      );
+    }
+    return fromPlain(
+      raw,
+      title: title,
+      artist: artist,
+      source: LyricsSource.custom,
+    );
+  }
+
+  /// Serialises lyrics back to editable text: LRC for synced lyrics, one
+  /// line per row otherwise.
+  static String toLrc(Lyrics lyrics) {
+    final StringBuffer out = StringBuffer();
+    final bool synced = lyrics.isSynced;
+    for (final LyricLine line in lyrics.lines) {
+      if (synced) {
+        out.write('[${_stamp(line.start)}]');
+      }
+      out.writeln(line.text);
+    }
+    return out.toString().trimRight();
+  }
+
+  static String _stamp(Duration value) {
+    final int minutes = value.inMinutes;
+    final int seconds = value.inSeconds % 60;
+    final int centis = (value.inMilliseconds % 1000) ~/ 10;
+    return '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}.'
+        '${centis.toString().padLeft(2, '0')}';
   }
 
   static int _int(Object? value) {

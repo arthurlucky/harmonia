@@ -18,6 +18,7 @@ class LyricLine {
     required this.end,
     required this.text,
     this.words = const <LyricWord>[],
+    this.agent,
   });
 
   final Duration start;
@@ -25,7 +26,27 @@ class LyricLine {
   final String text;
   final List<LyricWord> words;
 
+  /// Singer id from the provider (`v1`, `v2`, …), when it is known.
+  final String? agent;
+
   bool get isWordSynced => words.length > 1;
+
+  /// True for the second lead singer (duets), which the UI aligns to the
+  /// right when "Ikuti posisi agen" is on.
+  bool get isSecondaryAgent => agent == 'v2';
+
+  /// When the singing of this line actually stops.
+  ///
+  /// Word-synced lines know it exactly. For plain LRC lines the stored end is
+  /// the next line's start, so it is clamped to a sensible sung duration;
+  /// that gap is what the interval indicator fills.
+  Duration get sungEnd {
+    if (isWordSynced) return end;
+    final int estimateMs = (text.length * 90).clamp(1800, 7000).toInt();
+    final Duration estimate = start + Duration(milliseconds: estimateMs);
+    if (end > start && end < estimate) return end;
+    return estimate;
+  }
 
   /// The word being sung at [position], or null outside this line.
   LyricWord? wordAt(Duration position) {
@@ -56,6 +77,14 @@ class Lyrics {
   final String? language;
 
   bool get isEmpty => lines.isEmpty;
+
+  Lyrics copyWith({List<LyricLine>? lines, LyricsSource? source}) => Lyrics(
+    lines: lines ?? this.lines,
+    source: source ?? this.source,
+    title: title,
+    artist: artist,
+    language: language,
+  );
 
   bool get isSynced => lines.any((LyricLine line) => line.start > Duration.zero);
 

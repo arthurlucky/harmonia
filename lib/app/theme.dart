@@ -35,7 +35,18 @@ ThemeData buildHarmoniaTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: HarmoniaColors.ink,
     textTheme: text,
-    splashFactory: InkSparkle.splashFactory,
+    // iOS-style feedback: a soft highlight instead of Material ripples.
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.white.withValues(alpha: 0.06),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,

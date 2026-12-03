@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harmonia/app/app.dart';
+import 'package:harmonia/app/glass_tab_bar.dart';
+import 'package:harmonia/app/ios_icons.dart';
 import 'package:harmonia/data/db/local_store.dart';
 import 'package:harmonia/data/db/store_provider.dart';
 import 'package:harmonia/data/models/media.dart';
@@ -101,15 +103,16 @@ void main() {
     }
 
     testWidgets(
-      'boots into the shell with three tabs',
+      'boots into the shell with four tabs',
       (WidgetTester tester) async {
         await pumpApp(tester);
 
         expect(find.text('HARMONIA'), findsOneWidget);
-        expect(find.byType(NavigationBar), findsOneWidget);
-        expect(find.text('Home'), findsOneWidget);
+        expect(find.byType(GlassTabBar), findsOneWidget);
+        expect(find.text('Beranda'), findsWidgets);
         expect(find.text('Cari'), findsOneWidget);
-        expect(find.text('Library'), findsWidgets);
+        expect(find.text('Pustaka'), findsWidgets);
+        expect(find.text('Kamu'), findsWidgets);
       },
       timeout: _shortTimeout,
     );
@@ -119,14 +122,29 @@ void main() {
       (WidgetTester tester) async {
         await pumpApp(tester);
 
-        expect(find.byIcon(Icons.close_rounded), findsNothing);
+        expect(find.byIcon(AppIcons.pause), findsNothing);
 
         await tester.tap(find.text('Test Song'));
         await tester.pumpAndSettle();
 
         expect(find.text('Test Song'), findsWidgets);
-        expect(find.byIcon(Icons.close_rounded), findsOneWidget);
-        expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+        expect(find.byIcon(AppIcons.pause), findsOneWidget);
+        expect(find.byIcon(AppIcons.next), findsOneWidget);
+      },
+      timeout: _shortTimeout,
+    );
+
+    testWidgets(
+      'tapping a tab moves the bubble and shows that page',
+      (WidgetTester tester) async {
+        await pumpApp(tester);
+
+        await tester.tap(find.text('Kamu'));
+        await tester.pumpAndSettle();
+
+        // The "Kamu" page shows the listener's stats.
+        expect(find.text('Disukai'), findsOneWidget);
+        expect(find.text('Playlist'), findsOneWidget);
       },
       timeout: _shortTimeout,
     );

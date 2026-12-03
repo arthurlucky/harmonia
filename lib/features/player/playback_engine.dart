@@ -1,3 +1,4 @@
+import '../../data/models/audio_quality.dart';
 import '../../data/models/song.dart';
 
 /// Playback order for the queue.
@@ -21,6 +22,7 @@ class PlaybackState {
     this.speed = 1,
     this.skipSilence = false,
     this.error,
+    this.queueLabel,
   });
 
   final List<Song> queue;
@@ -39,6 +41,9 @@ class PlaybackState {
   /// Whether Android should trim silent gaps between tracks.
   final bool skipSilence;
   final String? error;
+
+  /// Where the queue came from (playlist, album, shelf), shown on Now Playing.
+  final String? queueLabel;
 
   Song? get song {
     if (index < 0 || index >= queue.length) return null;
@@ -78,6 +83,8 @@ class PlaybackState {
     bool? skipSilence,
     String? error,
     bool clearError = false,
+    String? queueLabel,
+    bool clearQueueLabel = false,
   }) {
     return PlaybackState(
       queue: queue ?? this.queue,
@@ -92,6 +99,7 @@ class PlaybackState {
       speed: speed ?? this.speed,
       skipSilence: skipSilence ?? this.skipSilence,
       error: clearError ? null : (error ?? this.error),
+      queueLabel: clearQueueLabel ? null : (queueLabel ?? this.queueLabel),
     );
   }
 }
@@ -105,7 +113,7 @@ abstract class PlaybackEngine {
 
   Stream<PlaybackState> get changes;
 
-  Future<void> playQueue(List<Song> songs, int index);
+  Future<void> playQueue(List<Song> songs, int index, {String? label});
 
   Future<void> toggle();
 
@@ -128,6 +136,22 @@ abstract class PlaybackEngine {
 
   /// Enables Android's silence trimming for the current and future tracks.
   Future<void> setSkipSilence(bool enabled);
+
+  /// Replaces the queue order with [ordered] (same songs, new order) while
+  /// keeping the current track playing.
+  Future<void> reorderQueue(List<Song> ordered);
+
+  /// Removes the queue entry at [index]. Removing the current track moves on
+  /// to the next one.
+  Future<void> removeFromQueue(int index);
+
+  /// Adds [song] to the end of the queue, or right after the current track
+  /// when [next] is true.
+  Future<void> addToQueue(Song song, {bool next = false});
+
+  /// Chooses which rendition new tracks are resolved to. The track that is
+  /// already playing keeps its stream.
+  Future<void> setQuality(AudioQuality quality);
 
   /// Re-resolves the current track's stream and reloads it, e.g. after an
   /// error or when a cached URL has expired.

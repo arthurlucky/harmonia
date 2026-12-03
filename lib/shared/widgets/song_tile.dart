@@ -1,11 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../data/models/song.dart';
+import '../../features/player/song_options_sheet.dart';
 import 'artwork.dart';
 
 /// A track row used by the home, library and playlist screens.
-class SongTile extends StatelessWidget {
+///
+/// Long-press opens the song actions sheet (play next, add to queue or a
+/// playlist, share).
+class SongTile extends ConsumerWidget {
   const SongTile({
     required this.song,
     this.onTap,
@@ -20,11 +27,12 @@ class SongTile extends StatelessWidget {
   final bool isCurrent;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final Color titleColor = isCurrent ? HarmoniaColors.accent : Colors.white;
 
     return InkWell(
       onTap: onTap,
+      onLongPress: () => unawaited(showSongActionsSheet(context, ref, song)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Row(

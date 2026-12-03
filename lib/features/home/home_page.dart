@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/ios_icons.dart';
 import '../../app/liquid_glass.dart';
 import '../../app/theme.dart';
 import '../../core/format.dart';
@@ -29,10 +30,11 @@ class HomePage extends ConsumerWidget {
     final List<Song> likedSongs = liked.value ?? const <Song>[];
     final List<Song> recentSongs = recent.value ?? const <Song>[];
 
-    void playSongs(List<Song> songs, int index) {
+    void playSongs(List<Song> songs, int index, [String? label]) {
       ref.read(playbackControllerProvider.notifier).playAll(
         songs,
         startIndex: index,
+        label: label,
       );
     }
 
@@ -91,7 +93,7 @@ class HomePage extends ConsumerWidget {
                 if (shelves.isEmpty) {
                   return const <Widget>[
                     EmptyState(
-                      icon: Icons.explore_off_rounded,
+                      icon: AppIcons.note,
                       title: 'Belum ada rekomendasi',
                       message:
                           'YouTube Music tidak mengirim satu pun rak untuk '
@@ -105,7 +107,8 @@ class HomePage extends ConsumerWidget {
                     ShelfView(
                       shelf: shelf,
                       currentSongId: playback.song?.id,
-                      onPlay: playSongs,
+                      onPlay: (List<Song> songs, int index) =>
+                          playSongs(songs, index, shelf.title),
                       onOpen: (MediaCard card) =>
                           context.push('/browse/${card.id}'),
                     ),
@@ -124,7 +127,7 @@ class HomePage extends ConsumerWidget {
                 SongTile(
                   song: song,
                   isCurrent: playback.song?.id == song.id,
-                  onTap: () => playSongs(<Song>[song], 0),
+                  onTap: () => playSongs(recentSongs, recentSongs.indexOf(song), 'Terakhir diputar'),
                 ),
             ],
           ],
@@ -158,7 +161,7 @@ class _Header extends StatelessWidget {
           IconButton(
             tooltip: 'Pengaturan',
             onPressed: onSettings,
-            icon: const Icon(Icons.tune_rounded, size: 20),
+            icon: const Icon(AppIcons.tune, size: 20),
           ),
         ],
       ),
@@ -177,13 +180,13 @@ class _FeedError extends StatelessWidget {
     return Column(
       children: <Widget>[
         EmptyState(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.offline,
           title: 'Katalog tidak terjangkau',
           message: message,
         ),
         TextButton.icon(
           onPressed: onRetry,
-          icon: const Icon(Icons.refresh_rounded, size: 18),
+          icon: const Icon(AppIcons.refresh, size: 18),
           label: const Text('Coba lagi'),
         ),
       ],
@@ -277,7 +280,7 @@ class _LikedHero extends StatelessWidget {
                       color: HarmoniaColors.accent.withValues(alpha: 0.16),
                     ),
                     child: const Icon(
-                      Icons.favorite_rounded,
+                      AppIcons.heartFill,
                       color: HarmoniaColors.accent,
                       size: 22,
                     ),
@@ -309,7 +312,7 @@ class _LikedHero extends StatelessWidget {
                     ),
                   ),
                   const Icon(
-                    Icons.chevron_right_rounded,
+                    AppIcons.chevronRight,
                     color: HarmoniaColors.textMuted,
                   ),
                 ],

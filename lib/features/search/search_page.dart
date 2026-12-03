@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/ios_icons.dart';
 import '../../app/liquid_glass.dart';
 import '../../app/theme.dart';
 import '../../data/models/media.dart';
@@ -106,7 +107,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   fontSize: 14,
                 ),
                 prefixIcon: const Icon(
-                  Icons.search_rounded,
+                  AppIcons.search,
                   color: HarmoniaColors.textMuted,
                   size: 21,
                 ),
@@ -119,7 +120,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           _submit('');
                         },
                         icon: const Icon(
-                          Icons.close_rounded,
+                          AppIcons.close,
                           size: 18,
                           color: HarmoniaColors.textMuted,
                         ),
@@ -197,7 +198,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             if (history.isEmpty)
               const EmptyState(
                 compact: true,
-                icon: Icons.search_off_rounded,
+                icon: AppIcons.searchOff,
                 title: 'Mulai mencari',
                 message:
                     'Cari lagu, album, artis, atau playlist dari katalog '
@@ -214,7 +215,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       ActionChip(
                         label: Text(query),
                         avatar: const Icon(
-                          Icons.history_rounded,
+                          AppIcons.history,
                           size: 15,
                           color: HarmoniaColors.textMuted,
                         ),
@@ -259,13 +260,13 @@ class _SearchResults extends ConsumerWidget {
       error: (Object error, StackTrace stackTrace) => Column(
         children: <Widget>[
           EmptyState(
-            icon: Icons.cloud_off_rounded,
+            icon: AppIcons.offline,
             title: 'Pencarian gagal',
             message: '$error',
           ),
           TextButton.icon(
             onPressed: () => ref.invalidate(searchProvider(request)),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: const Icon(AppIcons.refresh, size: 18),
             label: const Text('Coba lagi'),
           ),
         ],
@@ -273,7 +274,7 @@ class _SearchResults extends ConsumerWidget {
       data: (List<MediaShelf> shelves) {
         if (shelves.isEmpty) {
           return EmptyState(
-            icon: Icons.search_off_rounded,
+            icon: AppIcons.searchOff,
             title: 'Tidak ada hasil',
             message: 'Tidak ada hasil untuk “${request.query}”.',
           );
@@ -288,7 +289,7 @@ class _SearchResults extends ConsumerWidget {
                 currentSongId: currentSongId,
                 onPlay: (List<Song> songs, int index) => ref
                     .read(playbackControllerProvider.notifier)
-                    .playAll(songs, startIndex: index),
+                    .playAll(songs, startIndex: index, label: shelf.title),
                 onOpen: (MediaCard card) =>
                     context.push('/browse/${card.id}'),
               ),

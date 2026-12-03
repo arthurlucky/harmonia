@@ -23,6 +23,15 @@ class SettingsRepository {
 
   Future<void> saveSettings(AppSettings settings) =>
       _store.writeSetting(settings.toMap());
+
+  /// Merges [changes] into the stored preferences.
+  ///
+  /// Unknown keys are preserved, so one screen can never wipe another
+  /// screen's settings by saving a stale copy.
+  Future<void> patch(Map<String, Object?> changes) async {
+    final Map<String, Object?> current = await _store.readSettings();
+    await _store.writeSetting(<String, Object?>{...current, ...changes});
+  }
 }
 
 final settingsRepositoryProvider = Provider((ref) {

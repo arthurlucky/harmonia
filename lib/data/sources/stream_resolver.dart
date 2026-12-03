@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
 
+import '../models/audio_quality.dart';
+
 /// Raised when no playable audio URL can be produced for a track.
 class StreamUnavailable implements Exception {
   const StreamUnavailable(
@@ -143,9 +145,12 @@ class StreamResolver {
     String videoId, {
     bool bypassCache = false,
     bool skipNative = false,
+    AudioQuality quality = AudioQuality.auto,
   }) async {
+    final QualityTier tier = tierFor(quality, metered: await _isMetered());
+    final String key = _key(videoId, tier);
     if (!bypassCache) {
-      final ResolvedStream? cached = _cache[videoId];
+      final ResolvedStream? cached = _cache[key];
       if (cached != null && cached.isFresh) return cached;
     }
 
@@ -154,9 +159,10 @@ class StreamResolver {
       try {
         final ResolvedStream stream = await _resolveOnce(
           videoId,
+          tier,
           skipNative: skipNative,
         );
-        _remember(videoId, stream);
+        _remember(key, stream);
         return stream;
       } on StreamUnavailable catch (error) {
         lastError = error;
@@ -172,10 +178,13 @@ class StreamResolver {
   }
 
   /// Warms the cache for a track without blocking playback.
-  Future<void> prefetch(String videoId) async {
-    if (_cache[videoId]?.isFresh ?? false) return;
+  Future<void> prefetch(
+    String videoId, {
+    AudioQuality quality = AudioQuality.auto,
+  }) async {
     try {
-      await resolveStream(videoId);
+      // resolveStream() returns straight from the cache when it is fresh.
+      await resolveStream(videoId, quality: quality);
     } on Object {
       // Prefetch is best-effort; failures are retried on real playback.
     }
@@ -183,7 +192,7 @@ class StreamResolver {
 
   /// Drops cached stream metadata for a single [videoId].
   Future<void> invalidate(String videoId) async {
-    _cache.remove(videoId);
+    _cache.removeWhere((String key, ResolvedStream _) => key.startsWith('$videoId|'));
     try {
       await _native.invokeMethod<void>('invalidate', <String, Object?>{
         'videoId': videoId,
@@ -210,15 +219,29 @@ class StreamResolver {
 
   // ------------------------------------------------------------- extraction
 
+  static String _key(String videoId, QualityTier tier) =>
+      '$videoId|${tier.name}';
+
+  /// Whether the active network is metered (mobile data). Defaults to false
+  /// when the native host is unavailable.
+  Future<bool> _isMetered() async {
+    try {
+      return await _native.invokeMethod<bool>('isMetered') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
   Future<ResolvedStream> _resolveOnce(
-    String videoId, {
+    String videoId,
+    QualityTier tier, {
     bool skipNative = false,
   }) async {
     final List<String> problems = <String>[];
 
     if (!skipNative) {
       try {
-        final ResolvedStream? native = await _viaNative(videoId);
+        final ResolvedStream? native = await _viaNative(videoId, tier);
         if (native != null) return native;
         problems.add('newpipe: tidak ada audio');
       } on MissingPluginException {
@@ -235,7 +258,11 @@ class StreamResolver {
 
     for (final _ExplodeAttempt attempt in _explodeAttempts) {
       try {
-        final ResolvedStream? stream = await _viaExplode(videoId, attempt);
+        final ResolvedStream? stream = await _viaExplode(
+          videoId,
+          attempt,
+          tier,
+        );
         if (stream != null) return stream;
         problems.add('${attempt.label}: tidak ada audio');
       } on Object catch (error) {
@@ -244,7 +271,7 @@ class StreamResolver {
     }
 
     try {
-      return await _viaInnerTube(videoId);
+      return await _viaInnerTube(videoId, tier);
     } on StreamUnavailable catch (error) {
       problems.add('player: ${error.message}');
     } on Object catch (error) {
@@ -257,10 +284,11 @@ class StreamResolver {
     );
   }
 
-  Future<ResolvedStream?> _viaNative(String videoId) async {
+  Future<ResolvedStream?> _viaNative(String videoId, QualityTier tier) async {
     final Map<Object?, Object?>? raw = await _native
         .invokeMapMethod<Object?, Object?>('resolveAudio', <String, Object?>{
           'videoId': videoId,
+          'quality': tier.name,
         })
         .timeout(_nativeTimeout);
 
@@ -296,6 +324,7 @@ class StreamResolver {
   Future<ResolvedStream?> _viaExplode(
     String videoId,
     _ExplodeAttempt attempt,
+    QualityTier tier,
   ) async {
     final yt.StreamManifest manifest = await _youtube.videos.streamsClient
         .getManifest(
@@ -308,15 +337,21 @@ class StreamResolver {
     final List<yt.AudioStreamInfo> audio = manifest.audio.toList();
     if (audio.isEmpty) return null;
 
-    audio.sort((yt.AudioStreamInfo a, yt.AudioStreamInfo b) {
-      final int throttle = _throttleRank(a).compareTo(_throttleRank(b));
-      if (throttle != 0) return throttle;
-      final int audioOnly = _audioOnlyRank(a).compareTo(_audioOnlyRank(b));
-      if (audioOnly != 0) return audioOnly;
-      return b.bitrate.compareTo(a.bitrate);
-    });
-
-    final yt.AudioStreamInfo best = audio.first;
+    // Prefer unthrottled, audio-only streams; then pick the bitrate that
+    // matches the requested quality tier among those.
+    int rank(yt.AudioStreamInfo s) =>
+        _throttleRank(s) * 2 + _audioOnlyRank(s);
+    final int bestRank = audio.map(rank).reduce((int a, int b) => a < b ? a : b);
+    final List<yt.AudioStreamInfo> pool = audio
+        .where((yt.AudioStreamInfo s) => rank(s) == bestRank)
+        .toList();
+    final yt.AudioStreamInfo best =
+        pickByTier<yt.AudioStreamInfo>(
+          pool,
+          (yt.AudioStreamInfo s) => s.bitrate.bitsPerSecond ~/ 1000,
+          tier,
+        ) ??
+        pool.first;
     return ResolvedStream(
       uri: best.url,
       expiresAt: _expiryFrom(best.url),
@@ -332,7 +367,7 @@ class StreamResolver {
   static int _audioOnlyRank(yt.AudioStreamInfo stream) =>
       stream is yt.AudioOnlyStreamInfo ? 0 : 1;
 
-  Future<ResolvedStream> _viaInnerTube(String videoId) async {
+  Future<ResolvedStream> _viaInnerTube(String videoId, QualityTier tier) async {
     final Map<String, Object?> body = <String, Object?>{
       'context': <String, Object?>{
         'client': <String, Object?>{
@@ -411,12 +446,14 @@ class StreamResolver {
       );
     }
 
-    audio.sort(
-      (Map<String, Object?> a, Map<String, Object?> b) =>
-          ((b['bitrate'] as num?) ?? 0).compareTo((a['bitrate'] as num?) ?? 0),
-    );
-
-    final Map<String, Object?> best = audio.first;
+    final Map<String, Object?> best =
+        pickByTier<Map<String, Object?>>(
+          audio,
+          (Map<String, Object?> format) =>
+              (((format['bitrate'] as num?) ?? 0) / 1000).round(),
+          tier,
+        ) ??
+        audio.first;
     final Uri uri = Uri.parse(best['url']! as String);
     return ResolvedStream(
       uri: uri,

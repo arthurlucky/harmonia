@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/ios_icons.dart';
+
 /// Square cover art with a deterministic gradient fallback.
 class Artwork extends StatelessWidget {
   const Artwork({
@@ -7,7 +9,7 @@ class Artwork extends StatelessWidget {
     this.imageUrl,
     this.size = 52,
     this.radius = 10,
-    this.icon = Icons.music_note_rounded,
+    this.icon = AppIcons.note,
     super.key,
   });
 

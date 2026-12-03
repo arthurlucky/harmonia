@@ -5,6 +5,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../core/debug_log.dart';
+import '../../data/models/audio_quality.dart';
 import '../../data/models/song.dart';
 import '../../data/sources/audio_cache.dart';
 import '../../data/sources/stream_resolver.dart';
@@ -58,6 +59,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   int _loadToken = 0;
   bool _disposed = false;
   int? _settlingSourceToken;
+  AudioQuality _quality = AudioQuality.auto;
 
   Duration get _buffered => _player.bufferedPosition;
 
@@ -70,7 +72,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   Stream<PlaybackState> get changes => _changes.stream;
 
   @override
-  Future<void> playQueue(List<Song> songs, int index) async {
+  Future<void> playQueue(List<Song> songs, int index, {String? label}) async {
     if (songs.isEmpty) return;
     int start = index;
     if (start < 0) start = 0;
@@ -85,6 +87,8 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
         buffered: Duration.zero,
         duration: songs[start].duration,
         clearError: true,
+        queueLabel: label,
+        clearQueueLabel: label == null,
       ),
     );
     await _load(start, autoplay: true);
@@ -174,6 +178,77 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   Future<void> setSkipSilence(bool enabled) async {
     _emit(_state.copyWith(skipSilence: enabled));
     await _player.setSkipSilenceEnabled(enabled);
+  }
+
+  @override
+  Future<void> setQuality(AudioQuality quality) async {
+    if (quality == _quality) return;
+    _quality = quality;
+    _debug.record(
+      'playback.quality',
+      level: DebugLevel.info,
+      details: <String, Object?>{'quality': quality.name},
+    );
+    // Cached stream URLs belong to the old tier; the playing track keeps its
+    // own URL, new tracks resolve against the new tier.
+    await _resolver.clearCache();
+  }
+
+  @override
+  Future<void> reorderQueue(List<Song> ordered) async {
+    if (ordered.length != _state.queue.length) return;
+    final Song? current = _state.song;
+    int newIndex = _state.index;
+    if (current != null) {
+      // With duplicate entries, keep the occurrence closest to the old index.
+      int best = -1;
+      for (int i = 0; i < ordered.length; i++) {
+        if (ordered[i].id != current.id) continue;
+        if (best == -1 ||
+            (i - _state.index).abs() < (best - _state.index).abs()) {
+          best = i;
+        }
+      }
+      if (best >= 0) newIndex = best;
+    }
+    queue.add(ordered.map(_mediaItem).toList(growable: false));
+    _emit(
+      _state.copyWith(queue: List<Song>.unmodifiable(ordered), index: newIndex),
+    );
+  }
+
+  @override
+  Future<void> removeFromQueue(int index) async {
+    if (index < 0 || index >= _state.queue.length) return;
+    final List<Song> next = List<Song>.of(_state.queue)..removeAt(index);
+    if (next.isEmpty) {
+      await stop();
+      return;
+    }
+    final bool wasCurrent = index == _state.index;
+    final bool wasPlaying = _state.playing;
+    int newIndex = _state.index;
+    if (index < _state.index) {
+      newIndex = _state.index - 1;
+    } else if (wasCurrent && newIndex >= next.length) {
+      newIndex = next.length - 1;
+    }
+    queue.add(next.map(_mediaItem).toList(growable: false));
+    _emit(_state.copyWith(queue: List<Song>.unmodifiable(next), index: newIndex));
+    if (wasCurrent) await _load(newIndex, autoplay: wasPlaying);
+  }
+
+  @override
+  Future<void> addToQueue(Song song, {bool next = false}) async {
+    if (_state.queue.isEmpty || _state.index < 0) {
+      await playQueue(<Song>[song], 0);
+      return;
+    }
+    final int at = next ? _state.index + 1 : _state.queue.length;
+    final List<Song> updated = List<Song>.of(_state.queue)
+      ..insert(at.clamp(0, _state.queue.length).toInt(), song);
+    queue.add(updated.map(_mediaItem).toList(growable: false));
+    _emit(_state.copyWith(queue: List<Song>.unmodifiable(updated)));
   }
 
   @override
@@ -337,7 +412,10 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   Future<void> _prepareSource(Song song, int token) async {
     _settlingSourceToken = token;
     try {
-      final ResolvedStream stream = await _resolver.resolveStream(song.id);
+      final ResolvedStream stream = await _resolver.resolveStream(
+        song.id,
+        quality: _quality,
+      );
       if (token != _loadToken || _disposed) return;
       final AudioCache? cache = _cache;
       final bool cacheHit = cache != null && await cache.isCached(song.id);
@@ -386,6 +464,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
           song.id,
           bypassCache: true,
           skipNative: stream.source.startsWith('newpipe'),
+          quality: _quality,
         );
         if (token != _loadToken || _disposed) return;
         _debug.record(
@@ -438,7 +517,7 @@ class HarmoniaAudioHandler extends audio.BaseAudioHandler
   Future<void> _prefetchNext(int index) async {
     final int next = index + 1;
     if (next < 0 || next >= _state.queue.length) return;
-    await _resolver.prefetch(_state.queue[next].id);
+    await _resolver.prefetch(_state.queue[next].id, quality: _quality);
   }
 
   // ------------------------------------------------------------------- events

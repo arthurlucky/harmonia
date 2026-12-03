@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/audio_quality.dart';
 import '../../data/models/song.dart';
 import '../../data/repositories/library_repository.dart';
 import 'audio_handler.dart';
@@ -44,12 +45,28 @@ class PlaybackController extends Notifier<PlaybackState> {
 
   void play(Song song) => unawaited(playAll(<Song>[song]));
 
-  Future<void> playAll(List<Song> songs, {int startIndex = 0}) async {
+  Future<void> playAll(
+    List<Song> songs, {
+    int startIndex = 0,
+    String? label,
+  }) async {
     if (songs.isEmpty) return;
     _recordedId = null;
-    await _engine.playQueue(songs, startIndex);
+    await _engine.playQueue(songs, startIndex, label: label);
     state = _engine.state;
   }
+
+  /// Applies a new queue order (drag-and-drop, sort) without interrupting
+  /// playback.
+  void reorder(List<Song> ordered) => unawaited(_engine.reorderQueue(ordered));
+
+  void removeAt(int index) => unawaited(_engine.removeFromQueue(index));
+
+  void enqueue(Song song, {bool next = false}) =>
+      unawaited(_engine.addToQueue(song, next: next));
+
+  void setQuality(AudioQuality quality) =>
+      unawaited(_engine.setQuality(quality));
 
   void togglePlayPause() => unawaited(_engine.toggle());
 

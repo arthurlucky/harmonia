@@ -29,3 +29,13 @@ String _trim(double value) {
       : value.toStringAsFixed(1);
   return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
 }
+
+/// `3:47` or `1:04:26` for a track or a whole queue.
+String formatClock(Duration value) {
+  final Duration safe = value.isNegative ? Duration.zero : value;
+  final int hours = safe.inHours;
+  final String minutes = (safe.inMinutes % 60).toString().padLeft(2, '0');
+  final String seconds = (safe.inSeconds % 60).toString().padLeft(2, '0');
+  if (hours > 0) return '$hours:$minutes:$seconds';
+  return '${safe.inMinutes}:$seconds';
+}

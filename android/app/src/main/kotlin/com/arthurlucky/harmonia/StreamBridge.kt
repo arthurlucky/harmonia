@@ -1,5 +1,7 @@
 package com.arthurlucky.harmonia
 
+import android.content.Context
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +13,7 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.NewPipe
@@ -33,7 +36,10 @@ import org.schabi.newpipe.extractor.stream.DeliveryMethod
  * `User-Agent` that URL was minted for. Sending that exact header is what stops
  * YouTube from answering 403 or throttling playback after the first megabyte.
  */
-class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler {
+class StreamBridge(
+    messenger: BinaryMessenger,
+    private val context: Context,
+) : MethodChannel.MethodCallHandler {
 
     private val channel = MethodChannel(messenger, CHANNEL)
     private val main = Handler(Looper.getMainLooper())
@@ -55,16 +61,20 @@ class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
                     result.error("bad_args", "videoId is required", null)
                     return
                 }
-                val cached = cache[videoId]
+                // Dart resolves "auto" against the network and sends a concrete tier:
+                // "low", "mid" or "high".
+                val quality = call.argument<String>("quality") ?: QUALITY_HIGH
+                val cacheKey = "$videoId|$quality"
+                val cached = cache[cacheKey]
                 if (cached != null && cached.expiresAt > System.currentTimeMillis()) {
                     result.success(cached.payload)
                     return
                 }
                 io.execute {
                     try {
-                        val payload = resolveAudio(videoId)
+                        val payload = resolveAudio(videoId, quality)
                         val expiresAt = payload["expiresAt"] as Long
-                        cache[videoId] = Cached(expiresAt, payload)
+                        cache[cacheKey] = Cached(expiresAt, payload)
                         main.post { runCatching { result.success(payload) } }
                     } catch (error: Throwable) {
                         Log.e(TAG, "resolveAudio($videoId) failed", error)
@@ -81,9 +91,12 @@ class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
                 }
             }
             "invalidate" -> {
-                call.argument<String>("videoId")?.let(cache::remove)
+                call.argument<String>("videoId")?.let { id ->
+                    cache.keys.removeAll { it.startsWith("$id|") }
+                }
                 result.success(null)
             }
+            "isMetered" -> result.success(isMetered())
             "clearCache" -> {
                 cache.clear()
                 result.success(null)
@@ -92,7 +105,7 @@ class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
         }
     }
 
-    private fun resolveAudio(videoId: String): Map<String, Any> {
+    private fun resolveAudio(videoId: String, quality: String): Map<String, Any> {
         ensureInitialized()
         val extractor = ServiceList.YouTube.getStreamExtractor(watchUrl(videoId))
         // fetchPage() + audioStreams is enough for playback; it skips the
@@ -102,7 +115,7 @@ class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
         if (audio.isEmpty()) {
             throw IOException("YouTube returned no audio streams for $videoId")
         }
-        val chosen = pickAudio(audio)
+        val chosen = pickAudio(audio, quality)
         val url = chosen.content
         if (url.isBlank()) {
             throw IOException("The selected audio stream has no URL")
@@ -120,10 +133,17 @@ class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
             "headers" to headersFor(url),
             "expiresAt" to expiresAt(url),
             "source" to "newpipe:${chosen.itag}",
+            "quality" to quality,
         )
     }
 
-    private fun pickAudio(all: List<AudioStream>): AudioStream {
+    /** True on mobile data or any network the user has marked as metered. */
+    private fun isMetered(): Boolean = runCatching {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        manager?.isActiveNetworkMetered ?: false
+    }.getOrDefault(false)
+
+    private fun pickAudio(all: List<AudioStream>, quality: String): AudioStream {
         val playable = all.filter {
             it.content.isNotBlank() && !it.content.contains("manifest.googlevideo.com")
         }
@@ -141,15 +161,32 @@ class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
         val original = clean
             .filter { it.audioTrackType == AudioTrackType.ORIGINAL }
             .ifEmpty { clean }
-        // AAC in an MP4 container is the most portable choice on Android and lets us
-        // cache it with an honest `.m4a` extension.
-        val mp4 = original
-            .filter { it.format?.mimeType?.contains("mp4", ignoreCase = true) == true }
-            .ifEmpty { original }
-        return mp4.maxByOrNull { it.averageBitrate }
-            ?: original.maxByOrNull { it.averageBitrate }
-            ?: playable.first()
+        // Rank what is left by bitrate (kbps) and pick the rung for the requested
+        // quality: lowest for "low", the best one at or under ~128 kbps for "mid",
+        // the highest for "high".
+        val ranked = original
+            .filter { it.averageBitrate > 0 }
+            .sortedBy { it.averageBitrate }
+        if (ranked.isEmpty()) {
+            return original.firstOrNull { isMp4(it) } ?: original.first()
+        }
+        val target = when (quality) {
+            QUALITY_LOW -> ranked.first()
+            QUALITY_MID -> ranked.lastOrNull { it.averageBitrate <= MID_TIER_MAX_KBPS } ?: ranked.first()
+            else -> ranked.last()
+        }
+        // AAC in an MP4 container is the most portable choice on Android and lets
+        // us cache it with an honest `.m4a` extension, so among renditions within
+        // a few percent of the target bitrate, prefer it.
+        val tolerance = maxOf(4, (target.averageBitrate * 0.08).toInt())
+        return ranked
+            .filter { abs(it.averageBitrate - target.averageBitrate) <= tolerance }
+            .firstOrNull { isMp4(it) }
+            ?: target
     }
+
+    private fun isMp4(stream: AudioStream): Boolean =
+        stream.format?.mimeType?.contains("mp4", ignoreCase = true) == true
 
     private fun isDrcUrl(url: String): Boolean =
         Uri.parse(url).getQueryParameter("xtags")?.contains("drc=1") == true
@@ -236,6 +273,13 @@ class StreamBridge(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
 
     companion object {
         const val CHANNEL = "com.arthurlucky.harmonia/streams"
+
+        private const val QUALITY_LOW = "low"
+        private const val QUALITY_MID = "mid"
+        private const val QUALITY_HIGH = "high"
+
+        /** Bitrate (kbps) up to which a stream counts as the "mid" quality rung. */
+        private const val MID_TIER_MAX_KBPS = 132
 
         private const val TAG = "HarmoniaStreams"
 

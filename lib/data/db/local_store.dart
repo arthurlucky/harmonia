@@ -27,6 +27,8 @@ class LocalStore {
       StoreRef<String, Map<String, Object?>>('search_history');
   static final StoreRef<String, Map<String, Object?>> _prefs =
       StoreRef<String, Map<String, Object?>>('preferences');
+  static final StoreRef<String, Map<String, Object?>> _customLyrics =
+      StoreRef<String, Map<String, Object?>>('custom_lyrics');
 
   /// Opens (or creates) the database inside the app documents directory.
   static Future<LocalStore> open({String fileName = 'harmonia.db'}) async {
@@ -77,6 +79,17 @@ class LocalStore {
   }
 
   Future<bool> isLiked(String videoId) => _liked.record(videoId).exists(_db);
+
+  /// One-shot read of every liked song, newest first (used by CSV export).
+  Future<List<Song>> likedSongsOnce() async {
+    final List<RecordSnapshot<String, Map<String, Object?>>> snapshots =
+        await _liked.query(
+          finder: Finder(sortOrders: <SortOrder>[SortOrder('likedAt', false)]),
+        ).getSnapshots(_db);
+    return snapshots
+        .map((RecordSnapshot<String, Map<String, Object?>> r) => Song.fromMap(r.value))
+        .toList(growable: false);
+  }
 
   Future<void> setLiked(Song song, {required bool liked}) async {
     final RecordRef<String, Map<String, Object?>> record = _liked.record(
@@ -182,6 +195,67 @@ class LocalStore {
     );
   }
 
+  /// One-shot read of a playlist's tracks in order.
+  Future<List<Song>> playlistSongsOnce(int playlistId) async {
+    final List<RecordSnapshot<int, Map<String, Object?>>> snapshots =
+        await _playlistItems.find(
+          _db,
+          finder: Finder(
+            filter: Filter.equals('playlistId', playlistId),
+            sortOrders: <SortOrder>[SortOrder('position')],
+          ),
+        );
+    return snapshots
+        .map((RecordSnapshot<int, Map<String, Object?>> r) => Song.fromMap(r.value))
+        .toList(growable: false);
+  }
+
+  Future<void> renamePlaylist(int id, String name) async {
+    final String trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    await _playlists.record(id).update(_db, <String, Object?>{'name': trimmed});
+  }
+
+  /// Creates a playlist and fills it in a single transaction, so an import of
+  /// hundreds of tracks produces one stream update instead of hundreds.
+  Future<int> importPlaylist(String name, List<Song> songs) {
+    return _db.transaction((Transaction txn) async {
+      final int id = await _playlists.add(txn, <String, Object?>{
+        'name': name.trim().isEmpty ? 'Playlist impor' : name.trim(),
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      int position = 0;
+      final Set<String> seen = <String>{};
+      for (final Song song in songs) {
+        if (!seen.add(song.id)) continue;
+        await _playlistItems.add(txn, <String, Object?>{
+          ...song.toMap(),
+          'playlistId': id,
+          'position': position++,
+        });
+      }
+      return id;
+    });
+  }
+
+  /// Appends [songs] to an existing playlist, skipping tracks already in it.
+  Future<int> addAllToPlaylist(int playlistId, List<Song> songs) async {
+    final List<Song> existing = await playlistSongsOnce(playlistId);
+    final Set<String> seen = existing.map((Song s) => s.id).toSet();
+    int position = existing.length;
+    int added = 0;
+    for (final Song song in songs) {
+      if (!seen.add(song.id)) continue;
+      await _playlistItems.add(_db, <String, Object?>{
+        ...song.toMap(),
+        'playlistId': playlistId,
+        'position': position++,
+      });
+      added++;
+    }
+    return added;
+  }
+
   Future<void> addToPlaylist(int playlistId, Song song) async {
     final int count =
         (await _playlistItems.find(
@@ -224,6 +298,26 @@ class LocalStore {
   }
 
   Future<void> clearSearchHistory() => _search.delete(_db);
+
+  // ----------------------------------------------------------- custom lyrics
+
+  /// The user's own lyrics for [videoId] (LRC or plain text), if any.
+  Future<String?> readCustomLyrics(String videoId) async {
+    final Map<String, Object?>? value = await _customLyrics
+        .record(videoId)
+        .get(_db);
+    return value?['text'] as String?;
+  }
+
+  Future<void> writeCustomLyrics(String videoId, String text) {
+    return _customLyrics.record(videoId).put(_db, <String, Object?>{
+      'text': text,
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  Future<void> deleteCustomLyrics(String videoId) =>
+      _customLyrics.record(videoId).delete(_db);
 
   // ------------------------------------------------------------- preferences
 

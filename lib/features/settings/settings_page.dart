@@ -4,23 +4,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/ios_icons.dart';
 import '../../app/theme.dart';
 import '../../core/constants.dart';
 import '../../core/debug_log.dart';
 import '../../core/format.dart';
-import '../../data/db/store_provider.dart';
+import '../../data/models/app_settings.dart';
 import '../../data/repositories/library_repository.dart';
+import '../../data/repositories/settings_repository.dart';
 import '../../shared/debug_report.dart';
+import '../../shared/widgets/ios_widgets.dart';
+import '../player/playback_options_sheet.dart';
+
+/// Page-level group colour: a touch lighter than the page background.
+const Color _kGroup = HarmoniaColors.surfaceHigh;
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
-  void _back(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/');
-    }
+  void _snack(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   Future<void> _clearHistory(
@@ -35,34 +40,29 @@ class SettingsPage extends ConsumerWidget {
       await repo.clearHistory();
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          searchOnly
-              ? 'Riwayat pencarian dihapus.'
-              : 'Riwayat putar dihapus.',
-        ),
-      ),
+    _snack(
+      context,
+      searchOnly ? 'Riwayat pencarian dihapus.' : 'Riwayat putar dihapus.',
     );
   }
 
   Future<void> _editLyricsHost(
     BuildContext context,
     WidgetRef ref,
-    Map<String, Object?> prefs,
     String current,
   ) async {
-    final TextEditingController controller =
-        TextEditingController(text: current);
+    final TextEditingController controller = TextEditingController(
+      text: current,
+    );
     final bool? confirm = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        backgroundColor: HarmoniaColors.surfaceHigh,
         title: const Text('Host LyricsPlus'),
         content: TextField(
           controller: controller,
           decoration: const InputDecoration(
             hintText: 'https://lyricsplus.prjktla.my.id',
-            border: OutlineInputBorder(),
           ),
           maxLines: 1,
         ),
@@ -79,12 +79,9 @@ class SettingsPage extends ConsumerWidget {
       ),
     );
     if (confirm == true) {
-      await ref.read(localStoreProvider).writeSetting(
-        <String, Object?>{
-          ...prefs,
-          'lyricsHost': controller.text.trim(),
-        },
-      );
+      await ref.read(settingsRepositoryProvider).patch(<String, Object?>{
+        'lyricsHost': controller.text.trim(),
+      });
     }
     controller.dispose();
   }
@@ -92,274 +89,279 @@ class SettingsPage extends ConsumerWidget {
   Future<void> _setDebugMode(
     BuildContext context,
     WidgetRef ref,
-    Map<String, Object?> prefs,
     bool value,
   ) async {
-    await ref.read(localStoreProvider).writeSetting(<String, Object?>{
-      ...prefs,
+    await ref.read(settingsRepositoryProvider).patch(<String, Object?>{
       'debugMode': value,
     });
     DebugLog.instance.setEnabled(value);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          value
-              ? 'Mode debug aktif. Ulangi pemutaran yang gagal.'
-              : 'Mode debug nonaktif.',
+    _snack(
+      context,
+      value
+          ? 'Mode debug aktif. Ulangi pemutaran yang gagal.'
+          : 'Mode debug nonaktif.',
+    );
+  }
+
+  Future<void> _pickLyricsSource(
+    BuildContext context,
+    WidgetRef ref,
+    LyricsSourcePref current,
+  ) async {
+    final LyricsSourcePref? picked = await showModalBottomSheet<LyricsSourcePref>(
+      context: context,
+      backgroundColor: kSheetBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (BuildContext context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const SheetGrabber(),
+            for (final LyricsSourcePref pref in LyricsSourcePref.values)
+              ListTile(
+                title: Text(pref.label),
+                trailing: pref == current
+                    ? const Icon(AppIcons.check, size: 18)
+                    : null,
+                onTap: () => Navigator.of(context).pop(pref),
+              ),
+            const SizedBox(height: 8),
+          ],
         ),
       ),
     );
+    if (picked == null) return;
+    await ref.read(settingsRepositoryProvider).patch(<String, Object?>{
+      'lyricsSource': picked.name,
+    });
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => _back(context),
-          icon: const Icon(Icons.arrow_back_rounded, size: 22),
-        ),
-        title: const Text('Pengaturan'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: <Widget>[
-          const _SectionLabel('Pemutaran'),
-          StreamBuilder<Map<String, Object?>>(
-            stream: ref.watch(localStoreProvider).watchSettings(),
-            builder: (BuildContext context,
-                AsyncSnapshot<Map<String, Object?>> snapshot) {
-              final Map<String, Object?> prefs =
-                  snapshot.data ?? <String, Object?>{};
-              final bool deleteAfter =
-                  prefs['deleteAudioAfterPlay'] as bool? ?? true;
-              return CheckboxListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                title: const Text(
-                  'Hapus audio setelah pindah lagu',
-                  style: TextStyle(fontSize: 14.5),
-                ),
-                value: deleteAfter,
-                onChanged: (bool? v) => unawaited(
-                  ref.read(localStoreProvider).writeSetting(
-                    <String, Object?>{
-                      ...prefs,
-                      'deleteAudioAfterPlay': v ?? true
-                    },
+    final AppSettings settings =
+        ref.watch(appSettingsProvider).value ?? const AppSettings();
+    final SettingsRepository repo = ref.read(settingsRepositoryProvider);
+    void patch(Map<String, Object?> changes) => unawaited(repo.patch(changes));
+
+    return IosPage(
+      title: 'Pengaturan',
+      children: <Widget>[
+        const IosSectionLabel('Pemutaran'),
+        IosGroup(
+          color: _kGroup,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Kualitas musik',
+                    style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
                   ),
-                ),
-              );
-            },
-          ),
-          const Divider(height: 32),
-          const _SectionLabel('Diagnostik'),
-          StreamBuilder<Map<String, Object?>>(
-            stream: ref.watch(localStoreProvider).watchSettings(),
-            builder: (
-              BuildContext context,
-              AsyncSnapshot<Map<String, Object?>> snapshot,
-            ) {
-              final Map<String, Object?> prefs =
-                  snapshot.data ?? <String, Object?>{};
-              final bool debug = prefs['debugMode'] as bool? ?? false;
-              return ListenableBuilder(
-                listenable: DebugLog.instance,
-                builder: (BuildContext context, Widget? child) {
-                  final DebugLog log = DebugLog.instance;
-                  return Column(
-                    children: <Widget>[
-                      SwitchListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 4,
-                        ),
-                        title: const Text(
-                          'Mode debug',
-                          style: TextStyle(fontSize: 14.5),
-                        ),
-                        subtitle: const Text(
-                          'Merekam detail error pemutaran untuk dilaporkan.',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                        value: debug,
-                        onChanged: (bool? value) => unawaited(
-                          _setDebugMode(context, ref, prefs, value ?? false),
-                        ),
-                      ),
-                      ListTile(
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 20),
-                        leading: const Icon(Icons.copy_rounded, size: 20),
-                        title: const Text(
-                          'Salin laporan debug',
-                          style: TextStyle(fontSize: 14.5),
-                        ),
-                        subtitle: Text(
-                          log.hasEntries
-                              ? '${log.count} catatan · URL dan token '
-                                    'disamarkan'
-                              : 'Belum ada catatan',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        enabled: log.hasEntries,
-                        onTap: log.hasEntries
-                            ? () => unawaited(
-                                copyDebugReport(
-                                  context,
-                                  contextLabel: 'Pengaturan · Diagnostik',
-                                ),
-                              )
-                            : null,
-                      ),
-                      ListTile(
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 20),
-                        leading: const Icon(
-                          Icons.delete_outline_rounded,
-                          size: 20,
-                        ),
-                        title: const Text(
-                          'Hapus laporan debug',
-                          style: TextStyle(fontSize: 14.5),
-                        ),
-                        enabled: log.hasEntries,
-                        onTap: log.hasEntries ? log.clear : null,
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 2, 20, 8),
-                        child: Text(
-                          'Laporan hanya disimpan di perangkat. Salin lalu '
-                          'tempel ke folder error/ di proyek.',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.5,
-                            color: HarmoniaColors.textMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
-          const Divider(height: 32),
-          const _SectionLabel('Lirik'),
-          StreamBuilder<Map<String, Object?>>(
-            stream: ref.watch(localStoreProvider).watchSettings(),
-            builder: (BuildContext context,
-                AsyncSnapshot<Map<String, Object?>> snapshot) {
-              final Map<String, Object?> prefs =
-                  snapshot.data ?? <String, Object?>{};
-              final String host = prefs['lyricsHost'] as String? ?? '';
-              return ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                title: const Text(
-                  'Host LyricsPlus',
-                  style: TextStyle(fontSize: 14.5),
-                ),
-                subtitle: Text(
-                  host.isEmpty ? '(Bawaan)' : host,
-                  style: const TextStyle(fontSize: 12),
-                ),
-                onTap: () => _editLyricsHost(context, ref, prefs, host),
-              );
-            },
-          ),
-          const Divider(height: 32),
-          const _SectionLabel('Tentang'),
-          const _InfoTile(label: 'Aplikasi', value: AppInfo.name),
-          _InfoTile(label: 'Versi', value: buildLabel()),
-          const _InfoTile(
-            label: 'Katalog musik',
-            value: 'YouTube Music (tidak resmi)',
-          ),
-          const _InfoTile(
-            label: 'Mesin audio',
-            value: 'just_audio + audio_service · M8.2',
-          ),
-          const _InfoTile(label: 'Repository', value: AppInfo.repository),
-          const Divider(height: 32),
-          const _SectionLabel('Data lokal'),
-          ListTile(
-            leading: const Icon(Icons.history_rounded, size: 20),
-            title: const Text(
-              'Hapus riwayat putar',
-              style: TextStyle(fontSize: 14.5),
-            ),
-            onTap: () => unawaited(
-              _clearHistory(context, ref, searchOnly: false),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.search_off_rounded, size: 20),
-            title: const Text(
-              'Hapus riwayat pencarian',
-              style: TextStyle(fontSize: 14.5),
-            ),
-            onTap: () =>
-                unawaited(_clearHistory(context, ref, searchOnly: true)),
-          ),
-          const Divider(height: 32),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              'Harmonia adalah klien tidak resmi dan tidak berafiliasi dengan '
-              'Google atau YouTube. Streaming melalui API tidak resmi '
-              'melanggar Ketentuan Layanan YouTube, jadi aplikasi ini hanya '
-              'untuk penggunaan pribadi dan tidak dapat dipublikasikan di '
-              'Google Play.',
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.6,
-                color: HarmoniaColors.textMuted,
+                  SizedBox(height: 12),
+                  AudioQualitySelector(),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              'MIT License · dibuat dengan Flutter',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: HarmoniaColors.textMuted,
-              ),
+            IosSwitchRow(
+              title: 'Hapus audio setelah pindah lagu',
+              value: settings.deleteAudioAfterPlay,
+              onChanged: (bool v) =>
+                  patch(<String, Object?>{'deleteAudioAfterPlay': v}),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-      child: Text(
-        label.toUpperCase(),
-        style: const TextStyle(
-          fontSize: 10.5,
-          letterSpacing: 1.8,
-          color: HarmoniaColors.textMuted,
-          fontWeight: FontWeight.w600,
+          ],
         ),
-      ),
+        const IosSectionLabel('Tampilan'),
+        IosGroup(
+          color: _kGroup,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          children: <Widget>[
+            IosValueRow(
+              title: 'Dynamic Island',
+              subtitle: 'Kartu musik melayang di atas aplikasi lain',
+              value: settings.islandEnabled ? 'Aktif' : 'Mati',
+              onTap: () => context.push('/dynamic-island'),
+            ),
+          ],
+        ),
+        const IosSectionLabel('Lirik'),
+        IosGroup(
+          color: _kGroup,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          children: <Widget>[
+            IosValueRow(
+              title: 'Sumber lirik',
+              value: settings.lyricsSource.label,
+              onTap: () => unawaited(
+                _pickLyricsSource(context, ref, settings.lyricsSource),
+              ),
+            ),
+            IosValueRow(
+              title: 'Host LyricsPlus',
+              value: settings.lyricsHost.isEmpty ? 'Bawaan' : settings.lyricsHost,
+              onTap: () =>
+                  unawaited(_editLyricsHost(context, ref, settings.lyricsHost)),
+            ),
+            IosSwitchRow(
+              title: 'Terjemahan lirik',
+              subtitle: 'Menampilkan terjemahan di bawah tiap baris',
+              value: settings.lyricsTranslate,
+              onChanged: (bool v) =>
+                  patch(<String, Object?>{'lyricsTranslate': v}),
+            ),
+            IosSwitchRow(
+              title: 'Romanisasi lirik',
+              subtitle: 'Untuk lagu berhuruf non-Latin',
+              value: settings.lyricsRomanize,
+              onChanged: (bool v) =>
+                  patch(<String, Object?>{'lyricsRomanize': v}),
+            ),
+            IosSwitchRow(
+              title: 'Ikuti posisi agen',
+              subtitle: 'Vokal kedua ditampilkan di sisi kanan',
+              value: settings.lyricsFollowAgent,
+              onChanged: (bool v) =>
+                  patch(<String, Object?>{'lyricsFollowAgent': v}),
+            ),
+            IosSwitchRow(
+              title: 'Indikator interval',
+              subtitle: 'Garis progres saat jeda instrumental panjang',
+              value: settings.lyricsShowInterval,
+              onChanged: (bool v) =>
+                  patch(<String, Object?>{'lyricsShowInterval': v}),
+            ),
+          ],
+        ),
+        const IosSectionLabel('Data'),
+        IosGroup(
+          color: _kGroup,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          children: <Widget>[
+            IosValueRow(
+              title: 'Impor & ekspor playlist',
+              subtitle: 'File CSV dari Spotify, Apple Music, YouTube Music, dll.',
+              value: '',
+              onTap: () => context.push('/transfer'),
+            ),
+            IosRow(
+              title: 'Hapus riwayat putar',
+              leading: const Icon(AppIcons.history, size: 20),
+              onTap: () => unawaited(
+                _clearHistory(context, ref, searchOnly: false),
+              ),
+            ),
+            IosRow(
+              title: 'Hapus riwayat pencarian',
+              leading: const Icon(AppIcons.search, size: 20),
+              onTap: () =>
+                  unawaited(_clearHistory(context, ref, searchOnly: true)),
+            ),
+          ],
+        ),
+        const IosSectionLabel('Diagnostik'),
+        ListenableBuilder(
+          listenable: DebugLog.instance,
+          builder: (BuildContext context, Widget? child) {
+            final DebugLog log = DebugLog.instance;
+            return IosGroup(
+              color: _kGroup,
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              children: <Widget>[
+                IosSwitchRow(
+                  title: 'Mode debug',
+                  subtitle: 'Merekam detail error pemutaran untuk dilaporkan.',
+                  value: settings.debugMode,
+                  onChanged: (bool v) =>
+                      unawaited(_setDebugMode(context, ref, v)),
+                ),
+                IosRow(
+                  title: 'Salin laporan debug',
+                  subtitle: log.hasEntries
+                      ? '${log.count} catatan · URL dan token disamarkan'
+                      : 'Belum ada catatan',
+                  leading: const Icon(AppIcons.copy, size: 20),
+                  onTap: log.hasEntries
+                      ? () => unawaited(
+                          copyDebugReport(
+                            context,
+                            contextLabel: 'Pengaturan · Diagnostik',
+                          ),
+                        )
+                      : null,
+                ),
+                IosRow(
+                  title: 'Hapus laporan debug',
+                  leading: const Icon(AppIcons.trash, size: 20),
+                  onTap: log.hasEntries ? log.clear : null,
+                ),
+              ],
+            );
+          },
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(26, 8, 26, 0),
+          child: Text(
+            'Laporan hanya disimpan di perangkat. Salin lalu tempel ke folder '
+            'error/ di proyek.',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: HarmoniaColors.textMuted,
+            ),
+          ),
+        ),
+        const IosSectionLabel('Tentang'),
+        IosGroup(
+          color: _kGroup,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          children: <Widget>[
+            const _InfoRow(label: 'Aplikasi', value: AppInfo.name),
+            _InfoRow(label: 'Versi', value: buildLabel()),
+            const _InfoRow(
+              label: 'Katalog musik',
+              value: 'YouTube Music (tidak resmi)',
+            ),
+            const _InfoRow(
+              label: 'Mesin audio',
+              value: 'just_audio + audio_service',
+            ),
+            const _InfoRow(label: 'Repository', value: AppInfo.repository),
+          ],
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(26, 18, 26, 0),
+          child: Text(
+            'Harmonia adalah klien tidak resmi dan tidak berafiliasi dengan '
+            'Google atau YouTube. Streaming melalui API tidak resmi melanggar '
+            'Ketentuan Layanan YouTube, jadi aplikasi ini hanya untuk '
+            'penggunaan pribadi dan tidak dapat dipublikasikan di Google '
+            'Play.',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.6,
+              color: HarmoniaColors.textMuted,
+            ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(26, 16, 26, 0),
+          child: Text(
+            'MIT License · dibuat dengan Flutter',
+            style: TextStyle(fontSize: 11.5, color: HarmoniaColors.textMuted),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _InfoTile extends StatelessWidget {
-  const _InfoTile({required this.label, required this.value});
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -367,24 +369,24 @@ class _InfoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           SizedBox(
-            width: 130,
+            width: 110,
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 color: HarmoniaColors.textMuted,
               ),
             ),
           ),
           Expanded(
-            child: SelectableText(
+            child: Text(
               value,
-              style: const TextStyle(fontSize: 13, height: 1.4),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
         ],

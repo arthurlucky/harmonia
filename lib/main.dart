@@ -6,7 +6,11 @@ import 'app/app.dart';
 import 'core/debug_log.dart';
 import 'data/db/local_store.dart';
 import 'data/db/store_provider.dart';
+import 'data/models/app_settings.dart';
+import 'data/repositories/lyrics_repository.dart';
 import 'data/sources/audio_cache.dart';
+import 'data/sources/lyrics_client.dart';
+import 'features/island/dynamic_island_service.dart';
 import 'features/player/audio_handler.dart';
 import 'features/player/playback_controller.dart';
 
@@ -34,6 +38,17 @@ Future<void> main() async {
       preloadArtwork: true,
     ),
   );
+
+  // Apply the saved audio quality before the first track is resolved.
+  await handler.setQuality(AppSettings.fromMap(prefs).audioQuality);
+
+  // The Dynamic Island overlay is fed from here rather than from a widget, so
+  // it keeps updating while the app is in the background.
+  DynamicIslandService(
+    engine: handler,
+    store: store,
+    lyrics: LyricsRepository(client: LyricsClient(), store: store),
+  ).start();
 
   runApp(
     ProviderScope(
