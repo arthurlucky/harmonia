@@ -143,7 +143,8 @@ class _GlassTabBarState extends State<GlassTabBar>
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
-        final double itemWidth = (width - _inset * 2) / _count;
+        // LiquidGlassContainer's 1.5 px border deflates its child by 3 px.
+        final double itemWidth = (width - _inset * 2 - 3) / _count;
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
